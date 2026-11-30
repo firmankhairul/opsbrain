@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Sync skills on edit",
+  "description": "When a skill source file changes, regenerate the Kiro, Gemini, Codex and OpenCode copies so every agent reads the same skills.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [".claude/skills/**/*.md"]
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "MSOPS_NO_GLOBAL_SKILLS=1 bash scripts/sync-skills.sh"
+  }
+}

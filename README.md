@@ -64,6 +64,19 @@ ops-rules.md           workflow and approval rules
 4. `acme-retail/mop/MoP-2026-11-14-enable-s3-default-encryption.md` - approved MoP
 5. `acme-retail/knowledge-base/KB-2026-11-15-s3-default-encryption.md` - reusable fix
 
+## Kiroween 2026 submission notes
+
+- **Category:** Frankenstein. OpsBrain stitches Kiro CLI, MCP servers (GitHub, AWS
+  documentation, AWS pricing, AWS Well-Architected security, Truewatch), a Python
+  MCP server, Zoho Desk and Gmail into one support workflow.
+- **Kiro usage:** the `/.kiro` directory holds steering, a hook and the generated
+  skills. Kiro CLI was used to build and run the whole lifecycle in `acme-retail`.
+- **Disclosure of pre-existing work:** the skill structure and workflow rules come
+  from the author's private day-to-day operations workspace, which contains real
+  customer data and is not published. This repository is a new, sanitized public
+  version created on 2026-11-17 during the Submission Period, with fictional data
+  only.
+
 ## Quick start
 
 ```bash

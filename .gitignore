@@ -3,7 +3,5 @@
 __pycache__/
 *.pyc
 *.egg-info/
-.kiro/skills/
-.kiro/steering/ops-rules.md
 .agents/skills/
 logs/
