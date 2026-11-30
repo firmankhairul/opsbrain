@@ -59,3 +59,18 @@ and `aws s3api delete-bucket-policy --bucket acme-prod-uploads --profile acme-re
 
 - Step 3 returns `AES256`.
 - A test upload over HTTP is denied, over HTTPS succeeds.
+
+## Result
+
+Executed 2026-11-14 by Kiro CLI after customer approval. All steps completed with no deviation.
+
+| Check | Command / action | Result |
+|-------|------------------|--------|
+| Step 3: default encryption | `aws s3api get-bucket-encryption --bucket acme-prod-uploads --profile acme-retail` | `SSEAlgorithm: AES256`. Pass |
+| TLS-only policy present | `aws s3api get-bucket-policy --bucket acme-prod-uploads --profile acme-retail` | Deny statement with `aws:SecureTransport = false`. Pass |
+| Upload over HTTP | `aws s3 cp test.txt s3://acme-prod-uploads/ --endpoint-url http://s3.ap-southeast-1.amazonaws.com --profile acme-retail` | `AccessDenied`. Pass (expected deny) |
+| Upload over HTTPS | `aws s3 cp test.txt s3://acme-prod-uploads/ --profile acme-retail` | Upload succeeded, object shows `ServerSideEncryption: AES256`. Pass |
+
+- Test object `test.txt` deleted after the check.
+- Findings closed: F-01 and F-02 (ticket action items 1 and 2).
+- Follow-up: none for this MoP. F-03 to F-05 stay open in the remediation issue.
