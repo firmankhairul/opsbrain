@@ -2,8 +2,8 @@
 
 Source: [Example MSP Brand & Presentation Kit](https://example-msp/ics-kit-guideline) (Updated October 2026)
 Reference templates:
-- `monthly-report/template/ICS_Compute_Deck_Template.pptx`
-- `monthly-report/template/ICS_Compute_Deck_Guide.pptx`
+- `monthly-report/template/Example_MSP_Deck_Template.pptx`
+- `monthly-report/template/Example_MSP_Deck_Guide.pptx`
 
 ---
 
@@ -18,7 +18,7 @@ Reference templates:
 2. **Map Content Before Layout:**
    Inventory messages, figures, evidence, and missing data. Group content into slides. Each slide must have one purpose, a direct informative title, and evidence.
 3. **Use the Template as Basis:**
-   Work from a copy of `ICS_Compute_Deck_Template.pptx`. Preserve 16:9 widescreen canvas (10 × 5.625 in / 960 × 540 px). Duplicate native layouts and keep shapes/text editable.
+   Work from a copy of `Example_MSP_Deck_Template.pptx`. Preserve 16:9 widescreen canvas (10 × 5.625 in / 960 × 540 px). Duplicate native layouts and keep shapes/text editable.
 4. **Apply Example MSP Brand Visual Rules:**
    Apply Instrument Sans, approved palette, 56 px safe margin, and correct logo variants.
 5. **Review & Revise:**

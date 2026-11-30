@@ -23,8 +23,7 @@ from typing import Optional
 from msops.tools.board import board_number, set_board_fields
 from msops.tools.weight_report import parse_weight
 
-REPO = "your-org/ms-ops"
-OWNER = "your-org"
+from msops.config import REPO, OWNER  # noqa: F401
 
 
 def _run(cmd: list[str]) -> subprocess.CompletedProcess:

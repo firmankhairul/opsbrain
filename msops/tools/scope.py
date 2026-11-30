@@ -33,7 +33,7 @@ import subprocess
 from pathlib import Path
 from typing import Optional
 
-REPO = "your-org/ms-ops"
+from msops.config import REPO, OWNER  # noqa: F401
 ROOT = Path(__file__).resolve().parents[2]
 
 SCOPE_PLACEHOLDER = "<dalam SoW | di luar SoW — sebutkan klausanya>"

@@ -8,7 +8,7 @@ Goal: customer-ready monthly AWS reports with consistent structure, business-rea
 
 - Registry: `monthly-report/report-registry.yaml` (source of truth)
 - Registry generator: `scripts/generate_monthly_report_customers.py`
-- PPT template: `monthly-report/template/ICS_Compute_Deck_Template.pptx` (Example MSP Kit 2026; fetch with `python3 scripts/download_brand_assets.py`, gitignored). `Template.pptx` is the legacy deck, kept only for the `gen_ppt_final.py` method
+- PPT template: `monthly-report/template/Example_MSP_Deck_Template.pptx` (Example MSP Kit 2026; fetch with `python3 scripts/download_brand_assets.py`, gitignored). `Template.pptx` is the legacy deck, kept only for the `gen_ppt_final.py` method
 - Per-customer recipes: `monthly-report/custom/<slug>/`
 - Output: `monthly-report/output/<slug>/<YYYY-MM>/` — **markdown only**
 - PPT generator: `scripts/generate_ppt.py <slug> <YYYY-MM>` (see [PPT tooling](#ppt-tooling))

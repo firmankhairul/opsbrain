@@ -97,8 +97,11 @@ p.write_text(json.dumps(data, indent=2) + "\n")
 print("  [OpenCode]    OK   opencode.jsonc")
 EOF
 
-# 4. Codex — ~/.codex/config.toml (global, per-user). Codex reads TOML only;
-#    the old ~/.codex/config.json was never loaded.
+# 4. Codex — ~/.codex/config.toml (global, per-user). Opt-in: OPSBRAIN_CODEX=1
+#    (setup.sh --codex), so a clone never rewrites your global Codex config by default.
+if [[ "${OPSBRAIN_CODEX:-0}" != "1" ]]; then
+  echo "  [Codex]       SKIP ~/.codex/config.toml (use setup.sh --codex)"
+else
 "$PY" - <<'EOF'
 import json, os, pathlib, re
 p = pathlib.Path(os.path.expanduser("~/.codex/config.toml"))
@@ -118,6 +121,7 @@ else:
 p.write_text(text)
 print("  [Codex]       OK   ~/.codex/config.toml")
 EOF
+fi
 
 # 5. Gemini CLI — .gemini/settings.json
 "$PY" - <<'EOF'

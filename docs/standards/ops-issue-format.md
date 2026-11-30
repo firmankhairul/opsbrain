@@ -5,7 +5,7 @@
 > mirrored into `.kiro/steering/ops-issue-format.md`. Keep this file as the single
 > source of truth; edit here, not the mirror.
 
-Defines how a GitHub Issue in `your-org/ms-ops` is written and maintained, and how
+Defines how a GitHub Issue in the issues repository (`OPSBRAIN_REPO`, default `firmankhairul/opsbrain`) is written and maintained, and how
 operational work is weighted. Applies to **all customers**.
 
 ---
@@ -763,9 +763,5 @@ Open · In Progress · Pending Approval · Resolved · Escalated · Closed.
 
 ## Reference
 
-- Full worked example: [#316](https://github.com/your-org/ms-ops/issues/316) — body
-  99 → 46 lines, old body preserved in an
-  [archive comment](https://github.com/your-org/ms-ops/issues/316#issuecomment-5888688703)
-- Problem being avoided: [#343](https://github.com/your-org/ms-ops/issues/343) — one
-  issue holding two incidents with different root causes
+- Worked example: `acme-retail/tickets/2026-11-11-remediate-wafr-findings.md` and its GitHub Issue.
 - Rollout record and rationale: `docs/plans/2026-09-29-issue-format-and-work-weight.md`

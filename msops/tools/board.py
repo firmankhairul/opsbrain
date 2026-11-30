@@ -20,8 +20,7 @@ import subprocess
 from pathlib import Path
 from typing import Optional
 
-REPO = "your-org/ms-ops"
-OWNER = "your-org"
+from msops.config import REPO, OWNER  # noqa: F401
 
 # Fields this module writes. Anything else on the board is either derived by GitHub
 # (Created, Updated, Closed, Parent issue, Sub-issues progress) or belongs to the issue

@@ -10,7 +10,7 @@ import urllib.parse
 import urllib.error
 from pathlib import Path
 
-REPO = "your-org/ms-ops"
+from msops.config import REPO, OWNER  # noqa: F401
 
 # Ticket Status values that mean the work is finished -> close the issue.
 _DONE_STATUSES = ("resolved", "closed", "done")

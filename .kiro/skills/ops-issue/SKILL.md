@@ -86,13 +86,13 @@ Goal: an issue exists, has an owner, and sits at `Todo`.
 5. Run it again with `dry_run=False`. It refuses an unknown customer, a missing
    field, emoji and a duplicate title, labels `customer:<slug>`, and sets the
    board status to `Todo`. Without the tool: `gh issue create --repo
-   your-org/ms-ops --label customer:<slug> --title ... --body-file ...`.
+   "$OPSBRAIN_REPO" --label customer:<slug> --title ... --body-file ...`.
 
 **Issue has no owner**
 1. `issue_list(assignee="none")` (add `customer=` to narrow): unowned open
    issues, most idle first. Add each person's current load with
    `report_work_weight(customer)`. For a stale sweep use `issue_list(idle_days=30)`.
-   Without the tool: `gh issue list --repo your-org/ms-ops --state open
+   Without the tool: `gh issue list --repo "$OPSBRAIN_REPO" --state open
    --search "no:assignee" --json number,title,labels,createdAt`.
 2. Suggest an assignee (lightest load, then who knows the customer). It is a
    suggestion; the user decides.

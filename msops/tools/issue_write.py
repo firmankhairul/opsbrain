@@ -27,7 +27,7 @@ from msops.tools import banner, stage
 from msops.tools.board import derive_board_fields, sync_board
 from msops.tools.action_status import STATES, is_done
 
-REPO = "your-org/ms-ops"
+from msops.config import REPO, OWNER  # noqa: F401
 
 # The 4 states from the standard's writing conventions live in action_status. `done`
 # stamps a date because "when" is one of the five questions a PM asks.

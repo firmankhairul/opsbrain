@@ -9,7 +9,7 @@ Brand templates are not in git — fetch them with `python3 scripts/download_bra
 | Template | Used by | For |
 |---|---|---|
 | `template/report-decks/mom-template.docx` (committed) | `doc_create_mom` (MCP) | the internal MoM written into `<slug>/mom/` |
-| `template/collateral/ICS_Compute_Letterhead_Template_A4.docx` (downloaded) | `scripts/build_report_docx.py`, `scripts/format_docx_brand_kit.py` | client-facing `.docx` / `.pdf` export of any artifact |
+| `template/collateral/Example_MSP_Letterhead_Template_A4.docx` (downloaded) | `scripts/build_report_docx.py`, `scripts/format_docx_brand_kit.py` | client-facing `.docx` / `.pdf` export of any artifact |
 
 ## Export flow (explicit request only)
 

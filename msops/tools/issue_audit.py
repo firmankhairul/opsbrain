@@ -22,7 +22,7 @@ from typing import Optional
 
 from msops.tools.action_status import is_done
 
-REPO = "your-org/ms-ops"
+from msops.config import REPO, OWNER  # noqa: F401
 
 # A body should read on one screen. Kept as reported data and as a weak fallback
 # signal only: length is a symptom, not the defect. The defect is REGISTER — a body
@@ -551,7 +551,7 @@ def _fetch_board(customer: str) -> dict[int, dict]:
     board_no = _board_number(customer)
     if not board_no:
         return {}
-    r = _run(["gh", "project", "item-list", str(board_no), "--owner", "your-org",
+    r = _run(["gh", "project", "item-list", str(board_no), "--owner", OWNER,
               "--limit", "500", "--format", "json"])
     if r.returncode != 0:
         return {}

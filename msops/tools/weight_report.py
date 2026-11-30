@@ -33,7 +33,7 @@ from typing import Optional
 
 from msops.tools.board import board_number
 
-REPO = "your-org/ms-ops"
+from msops.config import REPO, OWNER  # noqa: F401
 
 # The canonical form, per the standard: the number comes immediately after the label.
 _WEIGHT = re.compile(r"\*\*Bobot kerja:?\*\*\s*(\d+)", re.IGNORECASE)
@@ -106,7 +106,7 @@ def _segments(customer: str) -> dict[int, str]:
     board = board_number(customer)
     if board is None:
         return {}
-    r = _run(["gh", "project", "item-list", str(board), "--owner", "your-org",
+    r = _run(["gh", "project", "item-list", str(board), "--owner", OWNER,
               "--limit", "500", "--format", "json"])
     if r.returncode != 0:
         return {}

@@ -40,7 +40,7 @@ from msops.tools.issue_audit import audit_body
 from msops.tools.board import derive_board_fields, sync_board
 from msops.tools.stage import weight_line
 
-REPO = "your-org/ms-ops"
+from msops.config import REPO, OWNER  # noqa: F401
 
 # Things that make an old issue findable years later. Deliberately narrow: a false
 # "identifier" would block a legitimate cleanup, so only unambiguous resource shapes.

@@ -38,7 +38,7 @@ tool renders it, then you fill it. All paths are relative to the repo root.
 | KB entry | `template/artifacts/kb.md` | `doc_create_kb_entry` | — | `<slug>/knowledge-base/KB-YYYY-MM-DD-<slug>.md` |
 | Weekly report | per customer: `<slug>/reports/weekly/TEMPLATE-*.md` | none | [weekly-report.md](references/weekly-report.md) | `<slug>/reports/weekly/<YYYY-MM>/` |
 | Monthly report (markdown) | [monthly-markdown-structure.md](references/monthly-markdown-structure.md) | `doc_create_monthly_report` (then move) | [monthly-report.md](references/monthly-report.md) | `monthly-report/output/<slug>/<YYYY-MM>/` |
-| Monthly report (PPT) | `monthly-report/template/ICS_Compute_Deck_Template.pptx` (Example MSP Kit); custom: `monthly-report/custom/<slug>/` | `scripts/generate_ppt.py` | [monthly-ppt-conversion.md](references/monthly-ppt-conversion.md) | working dir only, never committed |
+| Monthly report (PPT) | `monthly-report/template/Example_MSP_Deck_Template.pptx` (Example MSP Kit); custom: `monthly-report/custom/<slug>/` | `scripts/generate_ppt.py` | [monthly-ppt-conversion.md](references/monthly-ppt-conversion.md) | working dir only, never committed |
 | SOW | `template/collateral/Template SOW Example MSP Compute.docx` (downloaded) | none | [customer-delivery.md](references/customer-delivery.md) | `<slug>/projects/<project>/SOW-YYYY-MM-DD-<slug>.docx` |
 | Customer docs (onboarding) | `template/customer/` | `create_customer` | — | `<slug>/customer.yaml`, `<slug>/docs/*.md` |
 
