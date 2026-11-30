@@ -2,7 +2,7 @@
 
 The point of the weight table was never tidiness — it was to be able to say how much
 work a period actually held. Everything needed for that now exists: `closedAt` comes
-from the API, assignees were already in use on 169 of 345 issues, and `Bobot kerja` is
+from the API, assignees were already in use on 169 of 345 issues, and `Work weight` is
 computed at intake. This is the piece that adds it up.
 
 Three things it refuses to do quietly, because a capacity number that is wrong without
@@ -36,11 +36,11 @@ from msops.tools.board import board_number
 from msops.config import REPO, OWNER  # noqa: F401
 
 # The canonical form, per the standard: the number comes immediately after the label.
-_WEIGHT = re.compile(r"\*\*Bobot kerja:?\*\*\s*(\d+)", re.IGNORECASE)
+_WEIGHT = re.compile(r"\*\*Work weight:?\*\*\s*(\d+)", re.IGNORECASE)
 # A weight line that exists but was never filled. Distinguished from "no weight line at
 # all" because the two mean different things: forgotten versus deliberately unweighted.
-_WEIGHT_ANY = re.compile(r"\*\*Bobot kerja:?\*\*\s*(.+)", re.IGNORECASE)
-_PLACEHOLDER = re.compile(r"<\s*n\s*>|<jenis>|<insiden", re.IGNORECASE)
+_WEIGHT_ANY = re.compile(r"\*\*Work weight:?\*\*\s*(.+)", re.IGNORECASE)
+_PLACEHOLDER = re.compile(r"<\s*n\s*>|<jenis>|<insiden|<type>|<incident", re.IGNORECASE)
 
 # People with more than one GitHub login. Only merged when stated — guessing would
 # quietly halve someone's load, and splitting it would make them look idle.
@@ -99,7 +99,7 @@ def _segments(customer: str) -> dict[int, str]:
     """issue number -> board `Segment`, or {} when the customer has no board.
 
     Segment lives on the project board, NOT on a label. A first version read it from a
-    `segment:` label and every issue came back "(tanpa segment)" — the only label in
+    `segment:` label and every issue came back "(no segment)" — the only label in
     this repo is `customer:<slug>`. Only 4 of 46 customers have a board, so an empty map
     is a normal answer and the report falls back to one bucket.
     """
@@ -118,7 +118,7 @@ def _segments(customer: str) -> dict[int, str]:
     for it in items:
         c = it.get("content") or {}
         if c.get("type") == "Issue" and c.get("number") is not None:
-            out[c["number"]] = (it.get("segment") or "").strip() or "(tanpa segment)"
+            out[c["number"]] = (it.get("segment") or "").strip() or "(no segment)"
     return out
 
 
@@ -154,7 +154,7 @@ def report_work_weight(customer: str, period: Optional[str] = None,
     is an unfilled placeholder, and issues with no assignee.
     """
     if period and not re.fullmatch(r"\d{4}-\d{2}", period):
-        return {"error": f"period harus YYYY-MM, bukan {period!r}"}
+        return {"error": f"period must be YYYY-MM, not {period!r}"}
 
     cmd = ["gh", "issue", "list", "--repo", REPO,
            "--label", f"customer:{customer.lower()}",
@@ -199,8 +199,8 @@ def report_work_weight(customer: str, period: Optional[str] = None,
         people = [_canon(a["login"]) for a in i.get("assignees") or []]
         if not people:
             unassigned.append({**row, "weight": w})
-            by_person["(tanpa assignee)"] += w
-            by_person_n["(tanpa assignee)"] += 1
+            by_person["(no assignee)"] += w
+            by_person_n["(no assignee)"] += 1
         else:
             # Split across co-assignees rather than counted per person, so two names on
             # one issue cannot inflate the total past what was actually done.
@@ -209,11 +209,11 @@ def report_work_weight(customer: str, period: Optional[str] = None,
                 by_person[p] += share
                 by_person_n[p] += 1
 
-        by_segment[segments.get(i["number"], "(tidak di board)")] += w
+        by_segment[segments.get(i["number"], "(not on board)")] += w
 
     return {
         "customer": customer,
-        "period": period or "semua waktu",
+        "period": period or "all time",
         "state": state,
         "issues_counted": len(issues) - len(placeholders) - len(umbrellas)
                           - len(forgotten),
@@ -236,20 +236,20 @@ def _warnings(placeholders, unassigned, forgotten, umbrellas, total) -> list[str
     """Say out loud what would distort the number, rather than printing it clean."""
     out = []
     if placeholders:
-        out.append(f"{len(placeholders)} issue punya `Bobot kerja` yang masih "
-                   f"placeholder — TIDAK masuk total {total}. Itu sebabnya angka ini "
-                   f"bisa lebih rendah dari kerja sebenarnya.")
+        out.append(f"{len(placeholders)} issues have a `Work weight` that is still a "
+                   f"placeholder and are NOT in the total {total}. That is why this number "
+                   f"can be lower than the real work.")
     if unassigned:
         w = sum(x["weight"] for x in unassigned)
-        out.append(f"{len(unassigned)} issue tanpa assignee menyumbang bobot {w} — "
-                   f"masuk total tapi tidak bisa dibagi per orang.")
+        out.append(f"{len(unassigned)} issues without an assignee add weight {w}; "
+                   f"counted in the total but not split per person.")
     if forgotten:
-        out.append(f"{len(forgotten)} issue tanpa baris `Bobot kerja` dan bukan "
-                   f"umbrella — ini yang perlu diisi.")
+        out.append(f"{len(forgotten)} issues without a `Work weight` line that are not "
+                   f"umbrellas; these need a weight.")
     if umbrellas:
-        out.append(f"{len(umbrellas)} umbrella tidak dibobot, dan itu BENAR — anaknya "
-                   f"yang membawa bobot. Tidak perlu diisi.")
+        out.append(f"{len(umbrellas)} umbrellas have no weight, which is CORRECT: their "
+                   f"children carry it. Nothing to fill.")
     if not ALIASES:
-        out.append("Peta alias kosong. Kalau ada orang dengan dua akun GitHub, "
-                   "kapasitasnya terpecah — isi ALIASES di weight_report.py.")
+        out.append("Alias map is empty. If someone has two GitHub accounts, "
+                   "their capacity is split; fill ALIASES in weight_report.py.")
     return out

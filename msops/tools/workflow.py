@@ -46,10 +46,10 @@ def classify_work(description: str) -> dict:
 
     if any(k in desc for k in COMPLEX_KEYWORDS):
         return {"type": "change-high", "risk": "high", "needs_issue": True,
-                "document_hint": "mop bila ops-rules aturan 9 mewajibkan; cari runbook induk dulu"}
+                "document_hint": "mop when ops-rules rule 9 requires one; look for a parent runbook first"}
 
     return {"type": "change-low", "risk": "low", "needs_issue": True,
-            "document_hint": "biasanya tanpa MoP (MoP-lite di action item), lihat ops-rules aturan 9"}
+            "document_hint": "usually no MoP (MoP-lite in the action item), see ops-rules rule 9"}
 
 
 # What the legacy ticket-file flow used to scaffold per type. Kept only for
@@ -64,20 +64,20 @@ _LEGACY_ARTIFACTS = {
 
 
 _BANNER_STATUS = re.compile(r"(^>\s*\*\*Status:\*\*\s*)([^·\n]*)", re.MULTILINE)
-_BANNER_UPDATED = re.compile(r"^>\s*\*\*Update terakhir:\*\*.*$", re.MULTILINE)
+_BANNER_UPDATED = re.compile(r"^>\s*\*\*Last update:\*\*.*$", re.MULTILINE)
 
 
 def _append_history_row(content: str, row: str) -> str:
     """Append a row to the ticket's dated history table.
 
-    Handles both shapes: "## Riwayat" (current, see
+    Handles both shapes: "## History" (current, see
     docs/standards/ops-issue-format.md) and the legacy "## Status History".
     The row is inserted at the END of that section rather than before a fixed
     following heading, so it keeps working regardless of what comes next — the
     old implementation inserted before a literal "## Related Documents" and
     silently did nothing if that heading was renamed or removed.
     """
-    for heading in ("## Riwayat", "## Status History"):
+    for heading in ("## History", "## Status History"):
         i = content.find(f"\n{heading}")
         if i == -1:
             continue
@@ -102,15 +102,15 @@ def update_ticket_status(
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M")
 
     if _BANNER_STATUS.search(content):
-        # Current shape: rewrite only the status token, so "Bola di" and "Next"
-        # on the same line survive. Then refresh "Update terakhir" — this is the
+        # Current shape: rewrite only the status token, so "Waiting on" and "Next"
+        # on the same line survive. Then refresh "Last update" — this is the
         # step the old implementation lacked, and the reason bodies went stale
         # while claiming "Status: Open" long after a ticket was closed.
         content = _BANNER_STATUS.sub(
             lambda m: f"{m.group(1)}{new_status} ", content, count=1
         )
         content = _BANNER_UPDATED.sub(
-            f"> **Update terakhir:** {timestamp} — {notes}", content, count=1
+            f"> **Last update:** {timestamp} — {notes}", content, count=1
         )
     else:
         # Legacy shape: "**Status**: Open"
@@ -118,7 +118,7 @@ def update_ticket_status(
 
     content = _append_history_row(content, f"| {timestamp} | {new_status} | {notes} |")
 
-    # Documents go in the `Dokumen` row of ## Environment. `## Referensi` was dropped
+    # Documents go in the `Documents` row of ## Environment. `## Referensi` was dropped
     # on 2026-09-30 and with it the `| — | — |` placeholder this used to fill, so
     # without this the call would silently do nothing. Legacy tickets still carry the
     # old 2-column table, so that path is kept.
@@ -126,15 +126,15 @@ def update_ticket_status(
         doc_type, doc_path = related_doc
         link = f"[{doc_type}]({doc_path})"
         # `[ \t]*$` not `\s*$`: `\s` matches newlines, so the greedy version swallowed
-        # the blank line before the next heading and glued `## Masalah` to the table.
-        m = re.search(r"^\|[ \t]*Dokumen[ \t]*\|(?P<val>[^|]*)\|[ \t]*$",
+        # the blank line before the next heading and glued `## Problem` to the table.
+        m = re.search(r"^\|[ \t]*Documents[ \t]*\|(?P<val>[^|]*)\|[ \t]*$",
                       content, re.MULTILINE)
         if m:
             cur = m.group("val").strip()
             # Several documents accumulate on one row rather than adding rows, so the
             # Environment table stays short.
             new = f"{cur} · {link}" if cur else link
-            content = content[:m.start()] + f"| Dokumen | {new} |" + content[m.end():]
+            content = content[:m.start()] + f"| Documents | {new} |" + content[m.end():]
         else:
             # Legacy shape: the 2-column Referensi / Related Documents table.
             content = content.replace("| — | — |", f"| {doc_type} | {doc_path} |", 1)
@@ -156,8 +156,8 @@ def _scope_prompt(customer: str, slug: str, description: str,
         return {"decided": scope}
     cand = scope_candidates(customer, f"{slug.replace('-', ' ')} {description}")
     cand["blocking"] = (
-        f"{customer} punya SoW, jadi ticket_file_sync_to_issue akan menolak issue tanpa "
-        "baris Scope. Putuskan sekarang: scope='in-sow' atau "
+        f"{customer} has a SoW, so ticket_file_sync_to_issue refuses an issue without "
+        "a Scope line. Decide now: scope='in-sow' or "
         "scope='out-of-sow' + scope_reason='<klausa>'")
     return cand
 

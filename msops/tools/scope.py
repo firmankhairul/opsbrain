@@ -36,7 +36,7 @@ from typing import Optional
 from msops.config import REPO, OWNER  # noqa: F401
 ROOT = Path(__file__).resolve().parents[2]
 
-SCOPE_PLACEHOLDER = "<dalam SoW | di luar SoW — sebutkan klausanya>"
+SCOPE_PLACEHOLDER = "<in SoW | out of SoW — name the clause>"
 
 IN_SOW = "in-sow"
 OUT_OF_SOW = "out-of-sow"
@@ -97,17 +97,17 @@ def sow_status(customer: str, root: Optional[Path] = None) -> dict:
     """Why this customer is or is not gated -- so a typo in `sow:` is visible."""
     y = _manifest(customer, root)
     if y is None:
-        return {"gated": False, "reason": f"{customer} tidak punya customer.yaml"}
+        return {"gated": False, "reason": f"{customer} has no customer.yaml"}
     named = _sow_field(y.read_text(encoding="utf-8"))
     if not named:
         return {"gated": False,
-                "reason": f"{customer}/customer.yaml belum punya field `sow:` — "
-                          "scope tidak diminta dan tidak di-gate"}
+                "reason": f"{customer}/customer.yaml has no `sow:` field; "
+                          "scope is not requested and not gated"}
     p = (root or ROOT) / customer.lower() / named
     if not p.exists():
         return {"gated": False, "sow": named,
-                "reason": f"`sow: {named}` menunjuk file yang tidak ada di "
-                          f"{customer}/ — perbaiki atau hapus fieldnya"}
+                "reason": f"`sow: {named}` points to a file that does not exist in "
+                          f"{customer}/; fix or remove the field"}
     return {"gated": True, "sow": named, "sow_path": str(p)}
 
 
@@ -123,20 +123,20 @@ def scope_label(verdict: str) -> str:
     almost everything is the second. Making undecided a countable state is the point.
     """
     if verdict not in (IN_SOW, OUT_OF_SOW):
-        raise ValueError(f"verdict harus {IN_SOW!r} atau {OUT_OF_SOW!r}, bukan {verdict!r}")
+        raise ValueError(f"verdict must be {IN_SOW!r} or {OUT_OF_SOW!r}, not {verdict!r}")
     return f"scope:{verdict}"
 
 
 def scope_line(verdict: Optional[str] = None, reason: Optional[str] = None) -> str:
     """The `Scope` banner line, left as a placeholder when undecided.
 
-    A placeholder parses as nothing and is reported; a half-filled line ("dalam SoW"
+    A placeholder parses as nothing and is reported; a half-filled line ("in SoW"
     with no clause) is an assertion nobody can check later, which is the failure mode
     `## Referensi` died of.
     """
     if verdict not in (IN_SOW, OUT_OF_SOW):
         return f"> **Scope:** {SCOPE_PLACEHOLDER}\n"
-    word = "dalam SoW" if verdict == IN_SOW else "di luar SoW"
+    word = "in SoW" if verdict == IN_SOW else "out of SoW"
     tail = f" — {reason.strip()}" if reason and reason.strip() else ""
     return f"> **Scope:** {word}{tail}\n"
 
@@ -148,11 +148,11 @@ def parse_scope(body: Optional[str]) -> tuple[Optional[str], Optional[str], str]
       ok           a verdict, and a reason where one is required
       absent       no Scope line at all -- the normal state of every issue predating this
       undecided    the line is still the placeholder
-      no-reason    `di luar SoW` with no clause named: the one case where the reason IS
+      no-reason    `out of SoW` with no clause named: the one case where the reason IS
                    the deliverable, since the list exists to be handed to sales
       unparseable  a line that says something else entirely
 
-    `dalam SoW` needs no reason. Routine in-scope work is most of the volume, and
+    `in SoW` needs no reason. Routine in-scope work is most of the volume, and
     charging it a sentence each would buy nothing: the value is in the exceptions.
     """
     m = _SCOPE.search(body or "")
@@ -223,7 +223,7 @@ def _clauses(text: str) -> tuple[list, list, list]:
             head = s_[3:].strip()
             bucket = ("out" if head.lower().startswith("out of scope")
                       else "ref")
-            sections.append({"heading": head or "(tanpa judul)", "line": n,
+            sections.append({"heading": head or "(untitled)", "line": n,
                              "bucket": bucket})
             continue
         if not s_:
@@ -287,7 +287,7 @@ def scope_candidates(customer: str, activity: str, limit: int = 5) -> dict:
     q = _words(activity)
     if not q:
         return {"customer": customer, "gated": True, "sow": st["sow"],
-                "error": f"activity {activity!r} tidak punya kata yang bisa dicocokkan"}
+                "error": f"activity {activity!r} has no words that can be matched"}
     in_scope, out_scope, sections = _clauses(text)
 
     best = 0
@@ -311,12 +311,12 @@ def scope_candidates(customer: str, activity: str, limit: int = 5) -> dict:
         "sections_read": sections,
         "out_of_scope_total": len(out_scope),
         "not_a_verdict": (
-            "Ini kandidat untuk DIBACA, bukan putusan. Baca kedua sisi — daftar "
-            "out-of-scope terbaca absolut padahal sebagian dibatalkan klausa lain, "
-            "dan dokumen ini tidak punya aturan presedensi. Yang memutuskan: manusia."),
+            "These are candidates to READ, not a verdict. Read both sides: the "
+            "out-of-scope list reads as absolute although other clauses cancel part of it, "
+            "and the document has no precedence rule. A human decides."),
         "how_to_record": (
-            "Tulis di banner ticket: `> **Scope:** di luar SoW — <klausa>` atau "
-            "`> **Scope:** dalam SoW`"),
+            "Write in the ticket banner: `> **Scope:** out of SoW — <clause>` or "
+            "`> **Scope:** in SoW`"),
     }
     # A single weak match is worse than none: it reads as "the tool looked and this is
     # what there is". Measured case — "upgrade windows server 2016 ke 2022" returns only
@@ -327,21 +327,21 @@ def scope_candidates(customer: str, activity: str, limit: int = 5) -> dict:
     if best <= 1:
         out["weak_match"] = True
         out["warning"] = (
-            f"Pencocokan kata lemah (overlap tertinggi {best}) — kandidat di atas "
-            f"mungkin tidak relevan dan yang relevan mungkin tidak muncul. Baca "
-            f"sendiri daftar out-of-scope: {len(out_scope)} klausa, "
-            f"{_section_range(sections, 'out')}. Bahasa kontrak dan bahasa tiket "
-            f"sering tidak memakai satu kata pun yang sama.")
+            f"Weak word match (highest overlap {best}): the candidates above "
+            f"may be irrelevant and the relevant ones may be missing. Read "
+            f"the out-of-scope list yourself: {len(out_scope)} clauses, "
+            f"{_section_range(sections, 'out')}. Contract language and ticket language "
+            f"often share no words at all.")
     return out
 
 
 def _section_range(sections: list[dict], bucket: str) -> str:
-    """Where to read a bucket in full, as "baris 129-151"."""
+    """Where to read a bucket in full, as "lines 129-151"."""
     for i, sec in enumerate(sections):
         if sec["bucket"] == bucket:
             end = sections[i + 1]["line"] - 1 if i + 1 < len(sections) else None
-            return f"baris {sec['line']}" + (f"-{end}" if end else " ke bawah")
-    return "tidak ada seksi out-of-scope yang terdeteksi"
+            return f"lines {sec['line']}" + (f"-{end}" if end else " onwards")
+    return "no out-of-scope section detected"
 
 
 def _run(cmd: list[str]) -> subprocess.CompletedProcess:
@@ -381,9 +381,9 @@ def report_out_of_sow(customer: str, period: Optional[str] = None,
     over. What travels outward is the list and the count.
     """
     if period and not re.fullmatch(r"\d{4}-\d{2}", period):
-        return {"error": f"period harus YYYY-MM, bukan {period!r}"}
+        return {"error": f"period must be YYYY-MM, not {period!r}"}
     if state not in ("all", "closed", "open"):
-        return {"error": f"state harus all/closed/open, bukan {state!r}"}
+        return {"error": f"state must be all/closed/open, not {state!r}"}
 
     st = sow_status(customer)
     r = _run(["gh", "issue", "list", "--repo", REPO,
@@ -397,7 +397,7 @@ def report_out_of_sow(customer: str, period: Optional[str] = None,
 
     g = classify_issues(issues)
     out = {
-        "customer": customer, "period": period or "semua waktu", "state": state,
+        "customer": customer, "period": period or "all time", "state": state,
         "gated": st.get("gated", False), "sow": st.get("sow"),
         "issues_scanned": len(issues),
         "out_of_sow": g[OUT_OF_SOW],
@@ -409,16 +409,16 @@ def report_out_of_sow(customer: str, period: Optional[str] = None,
     }
     decided = len(g[OUT_OF_SOW]) + len(g[IN_SOW])
     out["summary"] = (
-        f"{len(g[OUT_OF_SOW])} di luar SoW · {len(g[IN_SOW])} dalam SoW · "
-        f"{decided} dari {len(issues)} issue sudah diputuskan")
+        f"{len(g[OUT_OF_SOW])} out of SoW · {len(g[IN_SOW])} in SoW · "
+        f"{decided} of {len(issues)} issues decided")
     if not st.get("gated"):
         out["warning"] = st["reason"]
     if g["absent"]:
         out["note"] = (
-            f"{len(g['absent'])} issue tanpa baris Scope sama sekali — issue yang "
-            "dibuat sebelum aturan ini. Tidak disentuh.")
+            f"{len(g['absent'])} issues have no Scope line at all; they were "
+            "created before this rule. Not touched.")
     if g["needs_reason"]:
         out["action_needed"] = (
-            f"{len(g['needs_reason'])} issue ditandai di luar SoW tanpa menyebut "
-            "klausanya — tanpa itu daftarnya tidak bisa dipakai sales")
+            f"{len(g['needs_reason'])} issues are marked out of SoW without naming "
+            "the clause; without it sales cannot use the list")
     return out

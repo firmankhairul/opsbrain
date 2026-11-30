@@ -143,7 +143,7 @@ def _customer_template(root: Path, name: str) -> str:
         p = base / name
         if p.exists():
             return p.read_text(encoding="utf-8")
-    raise FileNotFoundError(f"template customer/{name} tidak ada")
+    raise FileNotFoundError(f"template customer/{name} does not exist")
 
 
 def render_customer_doc(root: Path, name: str, display_name: str, folder: str,
@@ -157,15 +157,15 @@ def render_customer_doc(root: Path, name: str, display_name: str, folder: str,
 def create_customer_doc(root: Path, folder: str, doc: str, dry_run: bool = True):
     """Add one optional doc (OPTIONAL_DOCS) to an existing customer; never overwrites."""
     if doc not in OPTIONAL_DOCS and doc not in CORE_DOCS:
-        raise ValueError(f"doc harus salah satu dari {', '.join(CORE_DOCS + OPTIONAL_DOCS)}")
+        raise ValueError(f"doc must be one of {', '.join(CORE_DOCS + OPTIONAL_DOCS)}")
     cdir = root / folder
     y = cdir / "customer.yaml"
     if not y.exists():
-        raise FileNotFoundError(f"{folder}/customer.yaml tidak ada")
+        raise FileNotFoundError(f"{folder}/customer.yaml does not exist")
     data = yaml.safe_load(y.read_text(encoding="utf-8")) or {}
     target = cdir / ("README.md" if doc == "README.md" else f"docs/{doc}")
     if target.exists():
-        raise FileExistsError(f"{target} sudah ada — tidak ditimpa")
+        raise FileExistsError(f"{target} already exists; not overwritten")
     content = render_customer_doc(root, data.get("name", folder), data.get("display_name", folder),
                                   folder, doc)
     if dry_run:

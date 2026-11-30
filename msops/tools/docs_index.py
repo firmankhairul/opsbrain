@@ -124,5 +124,5 @@ def doc_index(customer: str, query: str = "", include_tickets: bool = False,
               per_group: int = 8, root: Path = _ROOT) -> dict:
     entries = collect(root, customer, include_tickets)
     if entries is None:
-        return {"error": f"customer {customer!r} tidak dikenal — pakai get_customer"}
+        return {"error": f"unknown customer {customer!r}; use get_customer"}
     return {"customer": customer, **build_index(entries, query, per_group)}

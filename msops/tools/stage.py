@@ -3,19 +3,19 @@
 The flow is Get, Analyze, Ship, Done (skill `ops-issue`). A step skipped is the usual way an
 issue goes wrong: an item worked before the weight was set, a weight typed by hand instead of
 classified. Remembering the flow is what fails, so the engine states it instead: every writer
-and `issue_next` read this one function, and the banner carries the answer as a `Tahap` line
+and `issue_next` read this one function, and the banner carries the answer as a `Stage` line
 and a `Next` that names the command to run.
 
 Rules, first match wins:
 
   closed, or banner Resolved   Done    nothing left
   no assignee                  Get     issue_analyze with login (issue_assign if rows exist)
-  Bobot kerja TBD or absent    Analyze issue_analyze (issue_classify if rows exist)
+  Work weight TBD or absent    Analyze issue_analyze (issue_classify if rows exist)
   only the placeholder row     Analyze issue_analyze
   every row Done               Done    verify, customer reply, Docs Delta, issue_resolve
   otherwise                    Ship    the next open row (what the banner already said)
 
-Ship and the all-rows-Done case keep the `Next` / `Bola di` the row-driven writer computed,
+Ship and the all-rows-Done case keep the `Next` / `Waiting on` the row-driven writer computed,
 so this module only dictates them while the issue is still in Get or Analyze.
 
 Contract: docs/standards/ops-issue-format.md
@@ -28,10 +28,10 @@ from typing import Optional
 from msops.tools import banner
 
 TOTAL = 4
-ALL_DONE_NEXT = "verifikasi, balasan customer, Docs Delta, lalu issue_resolve"
+ALL_DONE_NEXT = "verification, customer reply, Docs Delta, then issue_resolve"
 
-_WEIGHT_LINE = re.compile(r"\*\*Bobot kerja:\*\*\s*(.*)")
-_PLACEHOLDER = re.compile(r"analisa dan usulkan action item", re.IGNORECASE)
+_WEIGHT_LINE = re.compile(r"\*\*Work weight:\*\*\s*(.*)")
+_PLACEHOLDER = re.compile(r"analyze and propose action items", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -40,13 +40,13 @@ class Stage:
     n: int
     next: str
     bola: str
-    # True while this module dictates Next / Bola di (Get and Analyze). In Ship the
+    # True while this module dictates Next / Waiting on (Get and Analyze). In Ship the
     # next open row dictates them, which `issue_write` already writes.
     owns_next: bool = False
 
     @property
     def label(self) -> str:
-        return f"{self.name} ({self.n} dari {TOTAL})"
+        return f"{self.name} ({self.n} of {TOTAL})"
 
 
 def _cmd(name: str, number: Optional[int], args: str) -> str:
@@ -68,7 +68,7 @@ def _weight_is_set(body: str) -> bool:
 
 
 def weight_tbd(body: str) -> bool:
-    """True when the `Bobot kerja` line exists but was never classified (`TBD`).
+    """True when the `Work weight` line exists but was never classified (`TBD`).
 
     The gate keys on this and not on an absent line: about 250 older issues have no
     weight line at all, and blocking their work would stop issues already under way.
@@ -78,8 +78,8 @@ def weight_tbd(body: str) -> bool:
 
 
 def weight_line(body: str) -> Optional[str]:
-    """The `Bobot kerja` banner line as written, or None."""
-    m = re.search(r"^>\s*\*\*Bobot kerja:\*\*.*$", body, re.MULTILINE)
+    """The `Work weight` banner line as written, or None."""
+    m = re.search(r"^>\s*\*\*Work weight:\*\*.*$", body, re.MULTILINE)
     return m.group(0).strip() if m else None
 
 
@@ -108,26 +108,26 @@ def stage_of(body: str, assignees: list, state: str = "OPEN",
         # An older body with no action-items table (47 open acme-retail issues on
         # 2026-10-15): issue_analyze would refuse it, so the first step is the reshape.
         if not assignees:
-            return Stage("Get", 1, "tentukan owner dengan " + _cmd("issue_assign", number, "login"),
+            return Stage("Get", 1, "assign an owner with " + _cmd("issue_assign", number, "login"),
                          "Example MSP", owns_next=True)
         if weighted:
-            return Stage("Ship", 3, "perbaiki tabel Action items dengan "
+            return Stage("Ship", 3, "fix the Action items table with "
                          + _cmd("issue_rewrite_body", number, "body"), "Example MSP")
-        return Stage("Analyze", 2, "rapikan body ke format 5 blok dengan "
-                     + _cmd("issue_rewrite_body", number, "body") + ", lalu issue_classify",
+        return Stage("Analyze", 2, "reshape the body into the 5-block format with "
+                     + _cmd("issue_rewrite_body", number, "body") + ", then issue_classify",
                      "Example MSP", owns_next=True)
     if not assignees:
         if real_rows:
-            return Stage("Get", 1, "tentukan owner dengan " + _cmd("issue_assign", number, "login"),
+            return Stage("Get", 1, "assign an owner with " + _cmd("issue_assign", number, "login"),
                          "Example MSP", owns_next=True)
-        return Stage("Get", 1, "tentukan owner dan analisa dengan "
+        return Stage("Get", 1, "assign an owner and analyze with "
                      + _cmd("issue_analyze", number, f"type, env{scope}, actions, login"),
                      "Example MSP", owns_next=True)
     if not weighted and real_rows:
-        return Stage("Analyze", 2, "klasifikasi kerja dengan "
+        return Stage("Analyze", 2, "classify the work with "
                      + _cmd("issue_classify", number, f"type, env{scope}"), "Example MSP", owns_next=True)
     if not weighted or placeholder_only:
-        return Stage("Analyze", 2, "analisa dengan "
+        return Stage("Analyze", 2, "analyze with "
                      + _cmd("issue_analyze", number, f"type, env{scope}, actions"),
                      "Example MSP", owns_next=True)
     nxt = _next_open(table)
@@ -155,7 +155,7 @@ def stage_for_issue(iss: dict, body: Optional[str] = None) -> Stage:
 
 
 def apply(body: str, st: Stage) -> str:
-    """Write the `Tahap` line, and `Next` / `Bola di` while the stage owns them.
+    """Write the `Stage` line, and `Next` / `Waiting on` while the stage owns them.
 
     A body without a status banner (older issues) is returned unchanged: the banner is
     what this edits, and inventing one here would hide the issue's real shape from audit.
@@ -170,7 +170,7 @@ def apply(body: str, st: Stage) -> str:
         l = banner.BOLA.sub(lambda m: m.group(1) + st.bola + " ", l, count=1)
         l = banner.NEXT.sub(lambda m: m.group(1) + st.next, l, count=1)
         lines[idx] = re.sub(r"\s+·\s*$", "", l.rstrip())
-    tahap = f"> **Tahap:** {st.label}"
+    tahap = f"> **Stage:** {st.label}"
     for i, l in enumerate(lines[:8]):
         if banner.TAHAP.match(l):
             lines[i] = tahap
@@ -189,5 +189,5 @@ def next_for(number: int) -> dict:
     st = stage_for_issue(iss)
     return {"issue": number, "title": iss.get("title"), "url": iss.get("url"),
             "state": iss.get("state"), "tahap": st.label, "stage": st.name,
-            "next": st.next, "bola_di": st.bola,
+            "next": st.next, "waiting_on": st.bola,
             "assignees": [a.get("login") for a in iss.get("assignees") or []]}

@@ -20,7 +20,7 @@ Observed before this standard (2026-09-29):
 
 | Issue | Body said | Reality |
 |---|---|---|
-| #316 | `Status: Open`, `Scheduled: Rabu`, 15 action items `[ ]`, instance `i-046a453c...` | Issue CLOSED, upgrade done 23 Sep, that instance already terminated |
+| #316 | `Status: Open`, `Scheduled: Wednesday`, 15 action items `[ ]`, instance `i-046a453c...` | Issue CLOSED, upgrade done 23 Sep, that instance already terminated |
 | #343 | Root cause = RAM exhausted by hung sessions | The 29 Sep incident root cause was **RDS licensing** — buried in the 4th comment |
 
 The real hazard is not untidiness: a reader (human or AI agent) who trusts the body
@@ -29,21 +29,21 @@ gets a **wrong answer** and acts on it.
 ## How an issue starts (since 2026-10)
 
 An issue is **born on GitHub** with `issue_create` and worked through Get, Analyze, Ship, Done
-(skill `ops-issue`, walkthrough in `docs/guides/workflow.md`). It starts with `Bobot kerja: TBD`
+(skill `ops-issue`, walkthrough in `docs/guides/workflow.md`). It starts with `Work weight: TBD`
 and a single placeholder action row on purpose: the action items and the weight come out of the
 analysis, not out of the report. `issue_audit_format` flags a `TBD` weight until Analyze sets it.
 A ticket file is no longer the starting point (the `ticket_file_*` tools remain for the existing
-files). The `Environment` table may carry a `Dokumen` row (MoP, runbook, KB) and, at Done, a
-`Docs Delta` row (`diperbarui: <files>` or `tidak ada perubahan`). A MoP exists only when
+files). The `Environment` table may carry a `Documents` row (MoP, runbook, KB) and, at Done, a
+`Docs Delta` row (`updated: <files>` or `no changes`). A MoP exists only when
 `ops-rules.md` rule 9 requires one.
 
-**Tahap and Next are computed, not typed (since 2026-10-15).** The banner carries a
-`> **Tahap:** <Get|Analyze|Ship|Done> (n dari 4)` line under the Status line. The tools
-compute it from the issue (owner, `Bobot kerja`, action-items table) with one function, the
+**Stage and Next are computed, not typed (since 2026-10-15).** The banner carries a
+`> **Stage:** <Get|Analyze|Ship|Done> (n of 4)` line under the Status line. The tools
+compute it from the issue (owner, `Work weight`, action-items table) with one function, the
 same one `issue_next(N)` answers from; while the issue is in Get or Analyze, `Next` names
 the command to run (`issue_analyze(...)`, `issue_assign(...)`, `issue_classify(...)` or
-`issue_rewrite_body(...)`). `in_progress` and `done` are refused while `Bobot kerja` is
-`TBD`, and a `Bobot kerja` line that exists is changed only by `issue_classify` or
+`issue_rewrite_body(...)`). `in_progress` and `done` are refused while `Work weight` is
+`TBD`, and a `Work weight` line that exists is changed only by `issue_classify` or
 `issue_analyze`; `force=True` passes either gate and is recorded.
 
 **Banner status is derived, and Resolved is explicit.** `issue_update_action_item` sets
@@ -141,27 +141,27 @@ truthful; operator-directed closure is distinct from a customer email being sent
 
 - **Comment heading:** `## YYYY-MM-DD — FINDING` / `ACTION` / `RESOLUTION` / `ARCHIVE`
 - **Status (plain text, no emoji):** `Done YYYY-MM-DD` · `In Progress` · `Pending` ·
-  `Blocker`. Dependencies ride after the word: `Pending · blok #2`. Since 2026-10-08;
+  `Blocker`. Dependencies ride after the word: `Pending · blocked by #2`. Since 2026-10-08;
   older bodies with ✅/⬜/🔄/🔴 are still read correctly by the tools, so there is no
   need to rewrite them — they convert the next time `issue_update_action_item` touches a row.
 - **No emoji in issue titles, bodies or comments.** Status, severity and scope are
   words. An emoji carries no information a word does not, and it breaks search,
   copy-paste into customer email, and the docx/PDF export.
-- **Voice: we are Example MSP.** Write as Example MSP, not as a person — "Example MSP menjalankan backup AMI",
+- **Voice: we are Example MSP.** Write as Example MSP, not as a person — "Example MSP ran the AMI backup",
   PIC `Example MSP` for anything our team owns. Individual names only for the customer side
-  (e.g. `Pak Yoga`).
+  (e.g. `Mr Yoga`).
 - **"Scope" / "SoW" means the contract, nothing else.** The words are reserved for the
-  `Scope` banner verdict, because readers and GitHub search take "di luar scope" as
-  "outside the SoW". For anything else, say what is meant: `tanggung jawab Tim App`,
-  `bukan bagian task ini`, `ditunda (parked)`, `bukan urusan AWS`. On 2026-10-08 about
+  `Scope` banner verdict, because readers and GitHub search take "out of scope" as
+  "outside the SoW". For anything else, say what is meant: `App team responsibility`,
+  `not part of this task`, `parked`, `not an AWS matter`. On 2026-10-08 about
   15 issues read as out-of-SoW for this reason alone.
-- **The Scope verdict judges Example MSP's own work.** Parts done by Tim App or the customer
-  never make an issue out-of-SoW — an out-of-scope clause that explains *why Tim App
+- **The Scope verdict judges Example MSP's own work.** Parts done by the App team or the customer
+  never make an issue out-of-SoW — an out-of-scope clause that explains *why the App team
   does it* is not a reason to mark Example MSP's part. #384 was marked out-of-SoW on the
   runtime-install clause while Example MSP's part (new instance + AWS/TrendMicro agents) is
   contracted; corrected to in-SoW.
-- **PIC:** `Example MSP` / `Tim App` / `PIC Customer`
-  (acme-retail uses `Pak Yoga` for that third slot — all global/Wintel/DNS
+- **PIC:** `Example MSP` / `App team` / `PIC Customer`
+  (acme-retail uses `Mr Yoga` for that third slot — all global/Wintel/DNS
   communication goes through him)
 - **Register, not length.** The body is a summary, so 40 lines of command output is
   worse than 60 lines of summary. Length is a symptom; what matters is that execution
@@ -196,7 +196,7 @@ answered none**. That is the gap this standard exists to close.
 ```
 1. Status banner        → where it stands, whose ball, next step, days idle, weight
 2. Environment          → identifiers + minimal technical context + standing documents
-3. Masalah / Problem    → what happened or what was requested
+3. Problem / Problem    → what happened or what was requested
 4. Action items (table) → progress map: what, who, how far — each row may link its evidence
 5. Root cause / Notes & decisions → things that are NOT tasks
 ```
@@ -209,13 +209,13 @@ stale.**
   five questions. A hand-maintained link list is the first thing to rot. Evidence now
   attaches to the action item it documents, written there by `issue_update_action_item` from
   the comment it just posted — so the link is a by-product of the work instead of a
-  discipline. Standing documents (MoP, tracker, KB) move to a `Dokumen` row in
+  discipline. Standing documents (MoP, tracker, KB) move to a `Documents` row in
   `## Environment`, which is already the facts table. A parent umbrella needs no line at
   all: it is a native sub-issue relation and shows on the board as `Parent issue`.
 
 Duplicated information means two places to update, which reproduces the contradiction
 this standard exists to prevent. In #316 the parent `#79` appeared **three times** —
-in the Masalah prose, in Referensi, and as the native relation.
+in the Problem prose, in Referensi, and as the native relation.
 
 Block 5 is titled **Root cause** for incidents (people look for it by that name) and
 **Notes & decisions** for changes.
@@ -236,11 +236,11 @@ could be removed during the next housekeeping.
 ### Skeleton — Incident
 
 ```markdown
-> **Status:** Open · **Bola di:** Example MSP · **Next:** <next step>
-> **Tahap:** <Get|Analyze|Ship|Done> (<n> dari 4) — written by the tools
-> **Update terakhir:** YYYY-MM-DD — <one line on what changed> · **<N> hari tanpa gerak**
-> **Bobot kerja:** <P4=3 · P3=5 · P2=8 · P1=13> × <prod 1,5 / non-prod 1> <+3 if cross-layer or rework>
-> **Scope:** <dalam SoW | di luar SoW — clause> (only when customer.yaml names a `sow:`)
+> **Status:** Open · **Waiting on:** Example MSP · **Next:** <next step>
+> **Stage:** <Get|Analyze|Ship|Done> (<n> of 4) — written by the tools
+> **Last update:** YYYY-MM-DD — <one line on what changed> · **<N> hari tanpa gerak**
+> **Work weight:** <P4=3 · P3=5 · P2=8 · P1=13> × <prod 1,5 / non-prod 1> <+3 if cross-layer or rework>
+> **Scope:** <in SoW | out of SoW — clause> (only when customer.yaml names a `sow:`)
 
 ## Environment
 
@@ -250,9 +250,9 @@ could be removed during the next housekeeping.
 | cmdbid / IP | |
 | OS / Type | |
 | Account / Region | |
-| Dokumen | [ticket](<path>) · [IR](<path>) · [KB](<path>) |
+| Documents | [ticket](<path>) · [IR](<path>) · [KB](<path>) |
 
-## Masalah
+## Problem
 
 <2–3 lines: reported symptom, since when, user impact.>
 
@@ -267,7 +267,7 @@ could be removed during the next housekeeping.
 <Current version only. If it changed, say so explicitly:
 "previously suspected X → corrected to Y (see comment <link>)".>
 
-## Catatan
+## Notes
 
 <Things that are NOT action items but must be read: external blocker and why,
 current impact, warnings (e.g. "the fix is temporary, it will recur"), and how many
@@ -278,11 +278,11 @@ Delete this block if empty.>
 ### Skeleton — Change
 
 ```markdown
-> **Status:** Open · **Bola di:** <Example MSP / Tim App / PIC Customer> · **Next:** <next step>
-> **Tahap:** <Get|Analyze|Ship|Done> (<n> dari 4) — written by the tools
-> **Update terakhir:** YYYY-MM-DD — <one line on what changed> · **<N> hari tanpa gerak**
-> **Bobot kerja:** <change-low=3 · change-high=8> × <prod 1,5 / non-prod 1> <+3 if rework outside normal procedure>
-> **Scope:** <dalam SoW | di luar SoW — clause> (only when customer.yaml names a `sow:`)
+> **Status:** Open · **Waiting on:** <Example MSP / App team / PIC Customer> · **Next:** <next step>
+> **Stage:** <Get|Analyze|Ship|Done> (<n> of 4) — written by the tools
+> **Last update:** YYYY-MM-DD — <one line on what changed> · **<N> hari tanpa gerak**
+> **Work weight:** <change-low=3 · change-high=8> × <prod 1,5 / non-prod 1> <+3 if rework outside normal procedure>
+> **Scope:** <in SoW | out of SoW — clause> (only when customer.yaml names a `sow:`)
 
 ## Environment
 
@@ -292,9 +292,9 @@ Delete this block if empty.>
 | cmdbid / IP / Hostname | |
 | OS / Type | |
 | AMI / snapshot rollback | |
-| Dokumen | [MoP](<path>) · [tracker](<path>) · [KB](<path>) |
+| Documents | [MoP](<path>) · [tracker](<path>) · [KB](<path>) |
 
-## Masalah
+## Problem
 
 <2–3 lines: what was requested + the end state. Do NOT name the umbrella here —
 `**Parent**: #N` makes it a native relation, and repeating it in prose is the
@@ -305,9 +305,9 @@ duplication this standard exists to prevent.>
 | # | Action | PIC | Status |
 |---|--------|-----|--------|
 | 1 | <action, wrapped in a link to its evidence comment once there is one> | Example MSP | Pending |
-| 2 | <depends on another row> | Example MSP | Pending · blok #1 |
+| 2 | <depends on another row> | Example MSP | Pending · blocked by #1 |
 
-## Catatan & keputusan
+## Notes and decisions
 
 <Key decisions and corrected plans ("original plan X → corrected to Y, see comment"),
 active blockers, warnings for the future (e.g. "rollback AMI must not be deleted"),
@@ -336,8 +336,8 @@ mechanism behind every stale body in #316. So anything that matters is enforced 
 
 | Layer | What it refuses | Where |
 |---|---|---|
-| **Analyze (issue path)** | `issue_analyze` / `issue_classify` compute `Bobot kerja` only when told `env` ("prod"/"non-prod"). It is never inferred: naming answers for 22% of 188 existing tickets, so inference would default silently on four tickets out of five | `issue_classify.classify_issue` |
-| **Creation (ticket-file path)** | `ticket_file_sync_to_issue` refuses to create an issue whose action-items table is still the empty placeholder row, or whose `Bobot kerja` is unfilled. It also refuses an undecided `Scope` — but only for a customer whose customer.yaml names a `sow:`, so it blocks nothing for the other 46. Those are the things a scaffold cannot supply and a reader cannot do without. `force=True` overrides and says so | `integrations._creation_blockers` |
+| **Analyze (issue path)** | `issue_analyze` / `issue_classify` compute `Work weight` only when told `env` ("prod"/"non-prod"). It is never inferred: naming answers for 22% of 188 existing tickets, so inference would default silently on four tickets out of five | `issue_classify.classify_issue` |
+| **Creation (ticket-file path)** | `ticket_file_sync_to_issue` refuses to create an issue whose action-items table is still the empty placeholder row, or whose `Work weight` is unfilled. It also refuses an undecided `Scope` — but only for a customer whose customer.yaml names a `sow:`, so it blocks nothing for the other 46. Those are the things a scaffold cannot supply and a reader cannot do without. `force=True` overrides and says so | `integrations._creation_blockers` |
 | **Commit** | Nothing. CI *reports* a ticket dated ≥ `TICKET_RULES_FROM` (2026-10-01) with no banner, no numeric weight, a placeholder action row, or a `## Referensi` — informational, never failing. Dated because 188 legacy tickets predate the standard and backfilling would mean guessing 188 weights | `scripts/check_repo_hygiene.py` |
 | **After the fact** | `issue_audit_format` reports everything else — contradictions, open work that lives only in a comment, the five PM questions, idle days, execution detail in the body | read-only, never refuses |
 
@@ -350,7 +350,7 @@ seven red notifications in a row teach people to ignore red. An unfilled weight 
 content debt. It is reported and stays visible in the log.
 
 The gates stop at these fields on purpose. Everything a human must judge — what the action
-items are, what belongs in `## Masalah`, which notes prevent a wrong action — is reported
+items are, what belongs in `## Problem`, which notes prevent a wrong action — is reported
 by the audit, not refused, because a script cannot make that call and blocking on it
 would just teach people to write filler.
 
@@ -373,11 +373,11 @@ price against.
 One banner line carries it, in the ticket and in the issue body derived from it:
 
 ```markdown
-> **Scope:** dalam SoW
-> **Scope:** di luar SoW — out-of-scope #9 "Changes and troubleshoot on OS level"
+> **Scope:** in SoW
+> **Scope:** out of SoW — out-of-scope #9 "Changes and troubleshoot on OS level"
 ```
 
-`dalam SoW` needs no clause. `di luar SoW` **must** name one: the clause is the whole
+`in SoW` needs no clause. `out of SoW` **must** name one: the clause is the whole
 deliverable, since the list exists to be handed to sales at renewal, and "we did extra
 work, trust us" is not evidence.
 
@@ -435,7 +435,7 @@ an honest failure; a guessed verdict is a silent error with a customer on the ot
 
 ### No work weight leaves the building
 
-`report_out_of_sow` carries the list and the count, never `Bobot kerja`. The weight scale
+`report_out_of_sow` carries the list and the count, never `Work weight`. The weight scale
 is internal capacity planning; the moment `change-high × prod = 12` reaches a customer it
 becomes a billing unit to haggle over — "why is this 12 and not 8?". Its value is in
 planning, not in negotiation.
@@ -556,7 +556,7 @@ Round to whole numbers. Decimals imply precision that is not there.
    touched 11 issues; if each claimed it, effort done once would be counted 11 times.
    Weight it once at the umbrella (#27), mark Done in the children without a separate
    weight, and **say so on the weight line** so nobody counts it again later.
-4. **Other parties' work is not Example MSP weight.** App verification by Tim App is zero Example MSP
+4. **Other parties' work is not Example MSP weight.** App verification by App team is zero Example MSP
    weight even though it consumes calendar time.
 
 ### Examples (acme-retail, actual values as of 2026-09-29)
@@ -584,11 +584,11 @@ must say it covers only that sweep.
 the ticket file). Works for all customers with no setup:
 
 ```
-> **Bobot kerja:** 12 — `change-high` (8) × produksi (1,5)
+> **Work weight:** 12 — `change-high` (8) × produksi (1,5)
 ```
 
 The format must be exact so it can be parsed. The number goes immediately after
-`**Bobot kerja:**`; the reasoning follows after the `—`.
+`**Work weight:**`; the reasoning follows after the `—`.
 
 **The mirror is not optional once a chart reads it.** GitHub Projects Insights charts
 from the BOARD, so a weight living only in markdown is invisible there. Measured on
@@ -617,7 +617,7 @@ no history.
 
 ### Aggregating
 
-`report_work_weight(customer, period)` does it. It reads `Bobot kerja` from the issue
+`report_work_weight(customer, period)` does it. It reads `Work weight` from the issue
 bodies, groups by assignee and by the board's `Segment`, and filters a period on
 **closedAt** — capacity is about when work landed, so an issue still open has not landed.
 
@@ -685,23 +685,23 @@ customer:
 
 | Code | Reads / writes | Contract it depends on |
 |---|---|---|
-| `artifacts.create_ticket` | writes the shape | the 5 blocks + `## Riwayat` (ticket file only — the issue body has no `## Riwayat`). No `## Referensi`; documents go in the `Dokumen` row of `## Environment` |
-| `workflow.update_ticket_status` → `related_doc` | fills the `Dokumen` row | `\| Dokumen \| … \|` in `## Environment`; several documents accumulate on that one row. Legacy tickets still use the 2-column table |
-| `workflow.update_ticket_status` | rewrites the banner, appends history | `> **Status:** …` and `> **Update terakhir:** …` on the banner; a `## Riwayat` (or legacy `## Status History`) table |
+| `artifacts.create_ticket` | writes the shape | the 5 blocks + `## History` (ticket file only — the issue body has no `## History`). No `## Referensi`; documents go in the `Documents` row of `## Environment` |
+| `workflow.update_ticket_status` → `related_doc` | fills the `Documents` row | `\| Documents \| … \|` in `## Environment`; several documents accumulate on that one row. Legacy tickets still use the 2-column table |
+| `workflow.update_ticket_status` | rewrites the banner, appends history | `> **Status:** …` and `> **Last update:** …` on the banner; a `## History` (or legacy `## Status History`) table |
 | `integrations._extract_ticket_fields` | reads Status → drives issue open/close | Status must be parseable from the banner line, cut at the first `·`. It also feeds `sync_ticket_to_zoho`, but that path has no evidence of use — do not treat it as live |
 | `integrations.sync_ticket_to_github` | creates/updates the issue, links the umbrella | returns the issue `number` on every path; an optional `**Parent**: #N` line becomes a native sub-issue link (the API needs the child's database id, not its number) |
 | `tracker.list_open_action_items` | lists open action items | action-items table rows; any Status cell that is not Done counts as open. **Reads local files only** — action items in the 70 issues without a ticket file are invisible to it |
 | `issue_audit.audit_issue_format` | audits issue bodies, writes nothing | the 5 blocks, the banner, the five PM questions |
 | `issue_audit.pending_in_comments` | flags open `- [ ]` items that exist only in a comment | the action-items table; content inside `<details>` is history and ignored |
 | `issue_cleanup.split_detail_to_comment` | moves a detail block to its own comment, returns the url to link | nothing — it never touches the body |
-| `integrations._wire_board` | on CREATE only, sets the board Weight / Status / Segment a new issue can be born with | `Bobot kerja` in the derived body; ticket Status mapped to a board column (six states, four columns); task type mapped to Segment. Never fails the issue creation — the board is a mirror, and losing a field must not lose the issue |
+| `integrations._wire_board` | on CREATE only, sets the board Weight / Status / Segment a new issue can be born with | `Work weight` in the derived body; ticket Status mapped to a board column (six states, four columns); task type mapped to Segment. Never fails the issue creation — the board is a mirror, and losing a field must not lose the issue |
 | `board.set_board_fields` | writes Status / Segment / Weight / Due on one issue | board number from `customer.yaml`; a single-select value must match a declared option — `gh` accepts a wrong option id and the write lands empty |
-| `weight_sync.sync_weight_to_board` | mirrors `Bobot kerja` onto the board Weight field | markdown -> board only; skips issues with no numeric weight (umbrellas included); reports an issue absent from the board rather than adding it |
+| `weight_sync.sync_weight_to_board` | mirrors `Work weight` onto the board Weight field | markdown -> board only; skips issues with no numeric weight (umbrellas included); reports an issue absent from the board rather than adding it |
 | `scope.sow_status` | says whether a customer is gated on SoW classification, and why not if it is not | `sow:` in `customer.yaml`, with a trailing `# comment` stripped; a `sow:` naming a missing file is reported, not treated as ungated |
 | `scope.scope_candidates` | SoW clauses worth READING for an activity — never a verdict | both sides always returned; sections classified by heading (before the first `##` = in scope, `## Out of scope` = out, the rest = reference); `weak_match` when the best overlap is ≤ 1 |
 | `scope.report_out_of_sow` | lists the activities recorded as outside the SoW | the `> **Scope:**` banner line; `closedAt` for the period. Carries no weight — that scale does not leave the building |
-| `weight_report.report_work_weight` | totals weight per assignee and per Segment | `**Bobot kerja:** <n>` in the body; `Segment` from the board; `closedAt` for the period |
-| `issue_write.update_action_item` | flips one row, refreshes the banner, posts the dated comment, links it back into the row | row numbering in `## Action items`; the 4 status emoji; `> **Update terakhir:**` |
+| `weight_report.report_work_weight` | totals weight per assignee and per Segment | `**Work weight:** <n>` in the body; `Segment` from the board; `closedAt` for the period |
+| `issue_write.update_action_item` | flips one row, refreshes the banner, posts the dated comment, links it back into the row | row numbering in `## Action items`; the 4 status emoji; `> **Last update:**` |
 
 Two traps worth remembering, both found while implementing this:
 
@@ -724,18 +724,18 @@ read and updated correctly — every parser accepts both shapes, and
 push the ticket **verbatim** and overwrite the body on every run, which was called
 harmless "because ticket and issue share one shape". They must not share one shape:
 
-- the **ticket file** is the working document and needs `## Riwayat`, because
+- the **ticket file** is the working document and needs `## History`, because
   `update_ticket_status` appends there and that is what keeps its banner fresh;
-- the **issue body** must not have `## Riwayat`, because it duplicates the banner.
+- the **issue body** must not have `## History`, because it duplicates the banner.
 
 #316 proved it. Its ticket file and issue body were byte-identical, so tidying the body
-and then re-syncing the ticket would put `## Riwayat` straight back — silently undoing
+and then re-syncing the ticket would put `## History` straight back — silently undoing
 the work. §6.1 of the rollout plan counts **56 issues already drifted** from their
 tickets, so re-syncing is not hypothetical.
 
 Therefore sync writes the body **only when it creates the issue**, and what it writes is
-derived from the ticket — banner, Environment, Masalah, Action items — without
-`## Riwayat` and without the investigation prose. On an existing issue it syncs labels
+derived from the ticket — banner, Environment, Problem, Action items — without
+`## History` and without the investigation prose. On an existing issue it syncs labels
 and the parent relation, and **leaves the body alone**. The issue body is canonical;
 `issue_update_action_item` and `issue_rewrite_body` maintain it.
 

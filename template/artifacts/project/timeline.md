@@ -9,7 +9,7 @@ applies_to: []
 Customer: {customer} · Prepared: {date} · Version: 1
 
 Mandays are the estimate for quotation and capacity. They are not the issue weight
-(`Bobot kerja`), which is set per phase issue with `issue_classify`.
+(`Work weight`), which is set per phase issue with `issue_classify`.
 
 | Phase | Deliverable | Start | End | Mandays | PIC | Depends on | Issue |
 |-------|-------------|-------|-----|---------|-----|------------|-------|

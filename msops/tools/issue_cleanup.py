@@ -20,7 +20,7 @@ returned. So "move, don't delete" cannot be a convention here. It is enforced:
      refused if it answers fewer than the old one did.
 
 The summary itself is NOT generated here. A script cannot judge which prose belongs in
-`## Masalah` versus `## Catatan` — that conclusion is already recorded in the rollout
+`## Problem` versus `## Notes` — that conclusion is already recorded in the rollout
 plan — so the caller composes the body and this module guarantees the cost of being
 wrong stays recoverable.
 
@@ -82,12 +82,12 @@ def archive_comment(old_body: str, reason: str, stamp: str) -> str:
     `<details>` keeps a 470-line archive from burying the comments around it while
     still holding every byte.
     """
-    return (f"## {stamp} — ARSIP: body versi lama\n\n"
+    return (f"## {stamp} — ARCHIVE: previous body\n\n"
             f"{reason.strip()}\n\n"
-            "Disimpan utuh di bawah — body baru adalah ringkasan, dan ini jejak "
-            "lengkapnya.\n\n"
-            "<details><summary>Body sebelum dirapikan "
-            f"({len(old_body.splitlines())} baris)</summary>\n\n"
+            "Kept in full below: the new body is a summary, and this is the complete "
+            "record.\n\n"
+            "<details><summary>Body before reshaping "
+            f"({len(old_body.splitlines())} lines)</summary>\n\n"
             f"{old_body}\n\n</details>\n")
 
 
@@ -110,15 +110,15 @@ def split_detail_to_comment(number: int, title: str, content: str,
     url is known.
     """
     if not content.strip():
-        return {"error": "content kosong — tidak ada yang dipindahkan"}
+        return {"error": "content is empty; nothing to move"}
     stamp = today or date.today().isoformat()
     body = f"## {stamp} — {title.strip()}\n\n{content.strip()}\n"
     out = {"issue": number, "title": title, "dry_run": dry_run,
            "lines": len(body.splitlines())}
     if dry_run:
         out["preview"] = body[:600]
-        out["next_step"] = ("jalankan dry_run=False, lalu pasang url hasilnya ke baris "
-                            "Action items lewat issue_rewrite_body")
+        out["next_step"] = ("run with dry_run=False, then put the resulting url on the "
+                            "Action items row with issue_rewrite_body")
         return out
     r = _run(["gh", "issue", "comment", str(number), "--repo", REPO, "--body-file", "-"],
              stdin=body)
@@ -129,7 +129,7 @@ def split_detail_to_comment(number: int, title: str, content: str,
 
 
 def update_issue(number: int, body: Optional[str] = None, comment: Optional[str] = None,
-                 reason: str = "Dirapikan ke format 5 blok "
+                 reason: str = "Reshaped into the 5-block format "
                                "(docs/standards/ops-issue-format.md).",
                  dry_run: bool = True, force: bool = False,
                  today: Optional[str] = None) -> dict:
@@ -150,7 +150,7 @@ def update_issue(number: int, body: Optional[str] = None, comment: Optional[str]
     GitHub search reaches into comments.
     """
     if body is None and comment is None:
-        return {"error": "tidak ada yang dikerjakan — beri `body`, `comment`, atau keduanya"}
+        return {"error": "nothing to do; pass `body`, `comment`, or both"}
 
     r = _run(["gh", "issue", "view", str(number), "--repo", REPO,
               "--json", "number,title,state,body,url,labels,comments"])
@@ -195,7 +195,7 @@ def update_issue(number: int, body: Optional[str] = None, comment: Optional[str]
     # that each one is history rather than something a reader still needs to act on.
     if lost:
         out["identifiers_moved_to_comments"] = (
-            f"{len(lost)} identifier keluar dari body ke comment (tetap tercari lewat "
+            f"{len(lost)} identifiers moved from the body to comments (still found by "
             f"GitHub search): "
             + ", ".join(lost[:8]) + (" …" if len(lost) > 8 else ""))
 
@@ -207,18 +207,18 @@ def update_issue(number: int, body: Optional[str] = None, comment: Optional[str]
     # shape is what this tool is for.
     old_w, new_w = weight_line(old_body), weight_line(body)
     if old_w is not None and new_w != old_w:
-        blockers.append(f"baris Bobot kerja berubah ({old_w or 'tidak ada'} -> "
-                        f"{new_w or 'tidak ada'}); bobot hanya diubah lewat issue_classify, "
-                        "salin baris lamanya apa adanya")
+        blockers.append(f"Work weight line changed ({old_w or 'none'} -> "
+                        f"{new_w or 'none'}); the weight is changed only by issue_classify, "
+                        "copy the old line as it is")
     if len(after) > len(before):
-        blockers.append(f"body baru menjawab LEBIH SEDIKIT pertanyaan PM "
+        blockers.append(f"the new body answers FEWER PM questions "
                         f"({5 - len(after)}/5 vs {5 - len(before)}/5): {', '.join(after)}")
     if blockers:
         out["blockers"] = blockers
         if not force:
-            out["error"] = ("ditolak — " + " · ".join(blockers)
-                            + ". Perbaiki body-nya, atau panggil dengan force=True kalau "
-                              "kehilangan itu memang disengaja.")
+            out["error"] = ("refused: " + " · ".join(blockers)
+                            + ". Fix the body, or call with force=True if "
+                              "that loss is intended.")
             return out
         out["forced"] = True
 
@@ -238,13 +238,13 @@ def update_issue(number: int, body: Optional[str] = None, comment: Optional[str]
     cr = _run(["gh", "issue", "comment", str(number), "--repo", REPO, "--body-file", "-"],
               stdin=arc)
     if cr.returncode != 0:
-        return {**out, "error": f"arsip gagal diposting, body TIDAK diubah: {cr.stderr.strip()}"}
+        return {**out, "error": f"archive could not be posted, body NOT changed: {cr.stderr.strip()}"}
     out["archive_url"] = (cr.stdout or "").strip().splitlines()[-1] if cr.stdout.strip() else ""
 
     er = _run(["gh", "issue", "edit", str(number), "--repo", REPO, "--body-file", "-"],
               stdin=body)
     if er.returncode != 0:
-        return {**out, "error": f"body gagal ditulis, tapi arsip sudah aman di "
+        return {**out, "error": f"body write failed, but the archive is safe at "
                                 f"{out['archive_url']}: {er.stderr.strip()}"}
     out["body_written"] = True
 

@@ -35,7 +35,7 @@ _STATES = STATES
 
 # A dependency already written by hand in #319 (`Pending (blok by #9)`). Preserved
 # across a status change instead of being clobbered — it is real information.
-_DEP = re.compile(r"(?:·\s*)?\(?\bblok(?:\s+by)?\s*(#\d+)\)?", re.IGNORECASE)
+_DEP = re.compile(r"(?:·\s*)?\(?\b(?:blocked|blok)(?:\s+by)?\s*(#\d+)\)?", re.IGNORECASE)
 
 # Marker appended to every comment this tool writes, so a later run can count how many
 # attempts an item took. That count is the evidence for the "+3 rework" adder in the
@@ -88,7 +88,7 @@ def parse_action_items(body: str) -> dict:
             start = i
             break
     if start is None:
-        raise TableError("tidak ada heading '## Action items'")
+        raise TableError("no '## Action items' heading")
 
     header = None
     header_no = None
@@ -98,13 +98,13 @@ def parse_action_items(body: str) -> dict:
             header_no = i
             break
     if header is None:
-        raise TableError("tabel Action items tidak ditemukan setelah heading")
+        raise TableError("no Action items table after the heading")
 
     low = [h.lower() for h in header]
     try:
         status_col = low.index("status")
     except ValueError:
-        raise TableError(f"tabel tidak punya kolom Status (header: {header})")
+        raise TableError(f"the table has no Status column (header: {header})")
     pic_col = low.index("pic") if "pic" in low else None
 
     rows: dict[int, dict] = {}
@@ -123,18 +123,18 @@ def parse_action_items(body: str) -> dict:
         if not m:
             continue
         if len(cells) <= status_col:
-            raise TableError(f"baris {cells[0]} punya {len(cells)} kolom, "
-                             f"Status di indeks {status_col}")
+            raise TableError(f"row {cells[0]} has {len(cells)} columns, "
+                             f"Status is at index {status_col}")
         rows[int(cells[0])] = {"line_no": i, "cells": cells}
 
     if not rows:
-        raise TableError("tabel Action items tidak punya baris bernomor")
+        raise TableError("the Action items table has no numbered rows")
     return {"header": header, "status_col": status_col, "pic_col": pic_col,
             "rows": rows, "start": start, "end": end}
 
 
 def _next_open(table: dict) -> Optional[dict]:
-    """First row still open, which is what `Next` and `Bola di` are derived from.
+    """First row still open, which is what `Next` and `Waiting on` are derived from.
 
     A blocked row still counts as next: it IS what the issue is waiting on, and naming
     the party holding it is the most useful line in the body at a sync-up.
@@ -167,7 +167,7 @@ def update_action_item(issue: int, item: int, status: str, note: str,
     """Record progress on one action item of a GitHub Issue.
 
     One call maintains everything that must stay in step: the row's state, the banner
-    (`Update terakhir`, and `Next`/`Bola di` recomputed from the next open row), and a
+    (`Last update`, and `Next`/`Waiting on` recomputed from the next open row), and a
     dated comment carrying the evidence. On `done` the comment's URL is written back
     into the row, so the evidence link is a by-product of the work rather than a
     discipline — which is why `## Referensi` was dropped.
@@ -179,8 +179,8 @@ def update_action_item(issue: int, item: int, status: str, note: str,
               pending_approval = waiting for an approver -> banner Pending Approval)
     note:    what happened — becomes the comment body and the banner's update line
     dry_run: True returns the preview without writing anything (default)
-    force:   pass the Analyze gate: `in_progress` and `done` are refused while `Bobot
-             kerja` is still TBD. The bypass is written into the comment.
+    force:   pass the Analyze gate: `in_progress` and `done` are refused while `Work
+             weight` is still TBD. The bypass is written into the comment.
 
     Progress that is not completion is the normal case: calling with `in_progress`
     repeatedly leaves the row alone and refreshes the banner + posts a comment. The tool
@@ -188,9 +188,9 @@ def update_action_item(issue: int, item: int, status: str, note: str,
     the way #319 earned its weight of 15.
     """
     if status not in _STATES:
-        return {"error": f"status harus salah satu dari {sorted(_STATES)}, bukan {status!r}"}
+        return {"error": f"status must be one of {sorted(_STATES)}, not {status!r}"}
     if not note.strip():
-        return {"error": "note wajib — itu yang jadi isi comment dan baris banner"}
+        return {"error": "note is required: it becomes the comment body and the banner line"}
 
     r = _run(["gh", "issue", "view", str(issue), "--repo", REPO,
               "--json", "number,title,state,body,labels,comments,url,assignees"])
@@ -202,7 +202,7 @@ def update_action_item(issue: int, item: int, status: str, note: str,
     # or the weight lands in the total and nobody's column (121 open issues had no owner on
     # 2026-10-13).
     if status == "done" and not iss.get("assignees"):
-        return {"error": f"#{issue} belum punya pemilik — jalankan issue_assign dulu, baru tandai done"}
+        return {"error": f"#{issue} has no owner yet; run issue_assign first, then mark it done"}
 
     # The Analyze gate. Work started before the weight is classified is how an issue ends
     # up with a hand-typed weight and an empty board Segment (#460, 2026-10-15). Waiting
@@ -210,19 +210,19 @@ def update_action_item(issue: int, item: int, status: str, note: str,
     gated = status in ("in_progress", "done") and stage.weight_tbd(body)
     if gated and not force:
         st = stage.stage_for_issue(iss)
-        return {"error": f"#{issue} belum selesai Analyze: Bobot kerja masih TBD. "
-                         f"Next: {st.next}. Lewati hanya bila memang perlu: force=True, "
-                         "dengan alasannya di note.",
+        return {"error": f"#{issue} has not finished Analyze: Work weight is still TBD. "
+                         f"Next: {st.next}. Skip only when really needed: force=True, "
+                         "with the reason in note.",
                 "tahap": st.label, "next": st.next}
 
     try:
         table = parse_action_items(body)
     except TableError as e:
-        return {"error": f"tabel Action items tidak bisa dibaca: {e}",
-                "hint": "perbaiki tabelnya dulu — tool menolak mengedit tabel yang "
-                        "tidak dipahami penuh, supaya blok progres tidak rusak"}
+        return {"error": f"cannot read the Action items table: {e}",
+                "hint": "fix the table first; the tool refuses to edit a table it does not "
+                        "fully understand, so the progress block is not damaged"}
     if item not in table["rows"]:
-        return {"error": f"item {item} tidak ada; yang ada: {sorted(table['rows'])}"}
+        return {"error": f"item {item} does not exist; existing items: {sorted(table['rows'])}"}
 
     stamp = today or date.today().isoformat()
     attempts = _count_attempts(iss.get("comments") or [], item)
@@ -236,11 +236,11 @@ def update_action_item(issue: int, item: int, status: str, note: str,
     if status == "done":
         new_status += f" {stamp}"
     if dep and status != "done":
-        new_status += f" · blok {dep.group(1)}"
+        new_status += f" · blocked by {dep.group(1)}"
     cells[table["status_col"]] = new_status
 
-    bypass = ("**Gerbang Analyze dilewati (force=True):** Bobot kerja masih TBD saat item "
-              "ini dikerjakan.\n\n") if gated else ""
+    bypass = ("**Analyze gate skipped (force=True):** Work weight was still TBD when this "
+              "item was worked.\n\n") if gated else ""
     comment = (f"## {stamp} — {'RESOLUTION' if status == 'done' else 'ACTION'}\n\n"
                f"**Action item {item}:** {_plain_action(cells[1])}\n\n{note.strip()}\n\n"
                + bypass + _MARK.format(item=item, status=status))
@@ -256,14 +256,14 @@ def update_action_item(issue: int, item: int, status: str, note: str,
     # automatically: the weight line is a judgement the standard keeps with a human.
     if status == "done" and attempts > 1:
         result["weight_hint"] = (
-            f"item {item} tercatat {attempts}× in_progress — kandidat '+3 rework di luar "
-            "prosedur normal' (lihat tabel bobot). Catat alasannya di ## Catatan & keputusan.")
+            f"item {item} was recorded {attempts}x in_progress; candidate for '+3 rework outside "
+            "the normal procedure' (see the weight table). Record the reason in ## Notes and decisions.")
 
     if not dry_run:
         cr = _run(["gh", "issue", "comment", str(issue), "--repo", REPO, "--body-file", "-"],
                   stdin=comment)
         if cr.returncode != 0:
-            return {**result, "error": f"gagal posting comment: {cr.stderr.strip()}"}
+            return {**result, "error": f"failed to post comment: {cr.stderr.strip()}"}
         comment_url = (cr.stdout or "").strip().splitlines()[-1] if cr.stdout.strip() else ""
         result["comment_url"] = comment_url
         # Link the evidence into the row only on completion: an in-progress row would
@@ -279,7 +279,7 @@ def update_action_item(issue: int, item: int, status: str, note: str,
     nxt = _next_open(table)
     lines = _refresh_banner(lines, stamp, note, nxt, table, status)
 
-    # Tahap and Next come from the issue's stage, so a row worked before Analyze is done
+    # Stage and Next come from the issue's stage, so a row worked before Analyze is done
     # still reads "Analyze" with the command to run, instead of looking like normal Ship.
     st = stage.stage_for_issue(iss, "\n".join(lines))
     new_body = stage.apply("\n".join(lines), st)
@@ -289,9 +289,9 @@ def update_action_item(issue: int, item: int, status: str, note: str,
     result["next"] = st.next
     result["all_done"] = nxt is None
     if nxt is None:
-        result["proposal"] = (f"semua action item Done — verifikasi, kirim balasan customer, lalu "
-                              f"issue_resolve({issue}, reply_evidence=..., docs_delta=...) untuk "
-                              "Resolved + tutup (tidak dilakukan otomatis)")
+        result["proposal"] = (f"all action items Done: verify, send the customer reply, then "
+                              f"issue_resolve({issue}, reply_evidence=..., docs_delta=...) to "
+                              "set Resolved and close (not done automatically)")
 
     if dry_run:
         result["body_after_preview"] = new_body[:1200]
@@ -301,7 +301,7 @@ def update_action_item(issue: int, item: int, status: str, note: str,
     er = _run(["gh", "issue", "edit", str(issue), "--repo", REPO, "--body-file", "-"],
               stdin=new_body)
     if er.returncode != 0:
-        return {**result, "error": f"comment sudah terposting, tapi body gagal diperbarui: "
+        return {**result, "error": f"comment posted, but body update failed: "
                                    f"{er.stderr.strip()}"}
     result["url"] = iss.get("url")
     result["board"] = sync_board(iss, new_body)
@@ -312,7 +312,7 @@ def _refresh_banner(lines: list[str], stamp: str, note: str, nxt: Optional[dict]
                     table: dict, status: str) -> list[str]:
     """Rewrite the banner from the table. This is the anti-staleness mechanism.
 
-    `Next` and `Bola di` are DERIVED from the next open row, never typed. A banner that
+    `Next` and `Waiting on` are DERIVED from the next open row, never typed. A banner that
     is never hand-written cannot drift from the work — which is the defect behind #316.
     The idle-days token is dropped on every update, because the issue just moved.
     """
@@ -328,7 +328,7 @@ def _refresh_banner(lines: list[str], stamp: str, note: str, nxt: Optional[dict]
         if not l.startswith(">"):
             continue
         if _BANNER_UPDATED.match(l):
-            out[i] = f"> **Update terakhir:** {stamp} — {first}"
+            out[i] = f"> **Last update:** {stamp} — {first}"
             continue
         if "**Status:**" in l:
             if nxt is None:

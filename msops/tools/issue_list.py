@@ -43,7 +43,7 @@ STUCK_DAYS = 3
 def shape_issues(rows: list[dict], now: datetime, idle_days: Optional[int] = None,
                  limit: int = 50, stage: Optional[str] = None) -> dict:
     """Compact rows, most idle first. `count` is the match total before `limit` cuts
-    (itself capped at the 200 issues fetched). Each row carries its Tahap and Next, the
+    (itself capped at the 200 issues fetched). Each row carries its Stage and Next, the
     same answer `issue_next` gives, and `by_stage` counts the whole match."""
     from msops.tools.stage import stage_of
     out = []
@@ -92,5 +92,5 @@ def list_issues(customer: Optional[str] = None, assignee: Optional[str] = None,
     except json.JSONDecodeError:
         return {"error": f"Could not parse gh output: {r.stdout[:300]}"}
     if stage and stage.lower() not in ("get", "analyze", "ship", "done"):
-        return {"error": f"stage harus Get, Analyze, Ship atau Done, bukan {stage!r}"}
+        return {"error": f"stage must be Get, Analyze, Ship or Done, not {stage!r}"}
     return shape_issues(rows, datetime.now(timezone.utc), idle_days, limit, stage)

@@ -26,7 +26,7 @@ If type is `check`, proceed directly — no ticket, no MoP. Ask first if unclear
 ### 3. All non-check tasks need an issue first
 Use `issue_create(customer, title, symptom, impact, requester, dry_run=True)` to preview, get user approval, then `dry_run=False` to create (skill `ops-issue`, flow in `docs/guides/workflow.md`).
 
-Never create a MoP or Incident Report without a linked issue: create it only when an action item needs it, and link it from the `Dokumen` row of the issue.
+Never create a MoP or Incident Report without a linked issue: create it only when an action item needs it, and link it from the `Documents` row of the issue.
 
 ### 4. Approval gate before any mutating action
 This includes: file creation, AWS/cloud API calls that write/change/delete, restarts, config changes.
@@ -47,11 +47,11 @@ Write tools retain `dry_run=True` defaults. In normal mode show a combined previ
 - Send chat updates at meaningful milestones, blockers and completion. Report the result and evidence links rather than narrating reads, previews and routine writes.
 
 ### 6. Update status as work progresses
-Start from `issue_next(N)`: it returns the stage (Get, Analyze, Ship, Done) and the one next step with its command, the same answer the banner's `Tahap` and `Next` lines carry. Analyze is one call, `issue_analyze` (owner, weight and scope, action items, banner, board). Record each step with `issue_update_action_item(issue, item, status, note)` (statuses `pending`, `in_progress`, `blocked`, `pending_approval`, `done`); it keeps the row, the banner and the evidence comment in step, and mirrors Status, Weight and Segment onto the board. `in_progress` and `done` are refused while `Bobot kerja` is still TBD (`force=True` passes and is recorded). Work done by Example MSP that waits for an approver is two rows: the work `Done`, and a separate approval row `Pending Approval`. Banner status over the life of an issue:
+Start from `issue_next(N)`: it returns the stage (Get, Analyze, Ship, Done) and the one next step with its command, the same answer the banner's `Stage` and `Next` lines carry. Analyze is one call, `issue_analyze` (owner, weight and scope, action items, banner, board). Record each step with `issue_update_action_item(issue, item, status, note)` (statuses `pending`, `in_progress`, `blocked`, `pending_approval`, `done`); it keeps the row, the banner and the evidence comment in step, and mirrors Status, Weight and Segment onto the board. `in_progress` and `done` are refused while `Work weight` is still TBD (`force=True` passes and is recorded). Work done by Example MSP that waits for an approver is two rows: the work `Done`, and a separate approval row `Pending Approval`. Banner status over the life of an issue:
 - Created → **Open** (board `Todo`; the customer's own board when `github_project:` is set, else the shared org board #60 with the Customer column)
 - Working → **In Progress** (also when every row is done but the reply/Docs Delta are not)
 - Waiting for an approver → **Pending Approval** (`status="pending_approval"`)
-- Blocked by access or another team → **Escalated** (`status="blocked"`, `Bola di` names who)
+- Blocked by access or another team → **Escalated** (`status="blocked"`, `Waiting on` names who)
 - Fix verified + customer reply + Docs Delta → **Resolved** and closed, only via `issue_resolve`
 
 An issue may be filed and analysed without an owner; `done` and `issue_resolve` refuse until `issue_assign` gave it one.
@@ -80,7 +80,7 @@ A GitHub Issue tracks the **operational work**, not the merge of its markdown. K
 **Issue body format and work weight are defined in `docs/standards/ops-issue-format.md`**
 (mirrored to `.kiro/steering/ops-issue-format.md`). It covers the 5-block body, the
 comment conventions, and the weight table used for capacity planning. Every issue body
-carries a `> **Bobot kerja:** <n> — <reasoning>` line; the exact wording matters because
+carries a `> **Work weight:** <n> — <reasoning>` line; the exact wording matters because
 it is parsed.
 
 ### 9. MoP: when it is required
@@ -92,7 +92,7 @@ A MoP is not the default product of a change. Walk the list top-down and stop at
 3. Production with downtime, restart, instance replacement, cutover, or an OS, database or cluster upgrade: **MoP required.**
 4. Production and irreversible (deleting data, snapshots, volumes or accounts; encryption by restore; shrinking or resizing a volume; buying RI or Savings Plans; a Compliance-mode lock): **MoP required.**
 5. The customer must formally approve the window or the impact: **MoP required.**
-6. Production, reversible, no downtime, at most 3 steps (DNS, security group, tag, schedule, user access, rename, retention): **no MoP.** One line in `Catatan & keputusan` says why.
+6. Production, reversible, no downtime, at most 3 steps (DNS, security group, tag, schedule, user access, rename, retention): **no MoP.** One line in `Notes and decisions` says why.
 7. The same procedure on 3 or more hosts: **one parent MoP (a runbook in `kb/runbooks/`) plus a per-host parameter table.** A new MoP is created only when the procedure deviates, and it must set `parent:` to the runbook.
 8. In doubt: start without a MoP and raise it to one the moment rule 3, 4 or 5 applies.
 
@@ -313,7 +313,7 @@ propose a docs update.
 The same rule applies to the repo tree: `doc_index(<customer>, query=<topic>)`
 comes before any Read/Grep/Glob under `<customer>/`. The index lists runbooks
 (`kb/runbooks/`), MoP `parent:` links and summaries in one call, so a scaffold
-MoP is recognised as "lengkapi parameter" rather than "MoP belum ada". Enforced
+MoP is recognised as "fill in the parameters" rather than "MoP missing". Enforced
 by `scripts/hooks/msops-docs-first-gate.py` (PreToolUse Read|Grep|Glob): it
 denies until a marker `~/.cache/msops/docs-first/<slug>` is fresher than 8 hours.
 The marker is written by `msops-docs-first-mark.py` after the MCP tool runs, or

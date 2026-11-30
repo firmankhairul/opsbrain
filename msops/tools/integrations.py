@@ -54,9 +54,9 @@ def _extract_ticket_fields(ticket_path: Path) -> dict:
             break
 
     # Status. Current shape carries it on the banner line
-    #   "> **Status:** Open · **Bola di:** Example MSP · **Next:** …"
+    #   "> **Status:** Open · **Waiting on:** Example MSP · **Next:** …"
     # legacy tickets carry a bare "**Status**: Open". Try the banner first and cut
-    # at the "·" separator, otherwise "Bola di"/"Next" would leak into the status
+    # at the "·" separator, otherwise "Waiting on"/"Next" would leak into the status
     # and the open/closed mapping below would never match.
     m = re.search(r'^\s*>\s*\*\*status:?\*\*:?\s*(.+)', content,
                   re.MULTILINE | re.IGNORECASE)
@@ -168,9 +168,9 @@ def _find_issue(title: str) -> dict | None:
 # is the one label a PM should spot without reading, and born the same green as every
 # customer label it was invisible on the board.
 _LABEL_STYLE = {
-    "scope:out-of-sow": ("d73a4a", "Aktivitas di luar Scope of Work customer — "
-                                   "klausanya disebut di baris Scope pada body issue"),
-    "scope:in-sow":     ("0e8a16", "Aktivitas di dalam Scope of Work customer"),
+    "scope:out-of-sow": ("d73a4a", "Activity outside the customer Scope of Work; "
+                                   "the clause is named on the Scope line of the issue body"),
+    "scope:in-sow":     ("0e8a16", "Activity inside the customer Scope of Work"),
 }
 _LABEL_DEFAULT = ("0e8a16", "")
 
@@ -233,11 +233,11 @@ def find_issue_by_title(title_query: str) -> list[dict]:
 
 
 # The 5 blocks that belong in an issue body (docs/standards/ops-issue-format.md).
-# `## Riwayat` is deliberately absent: the ticket file needs it because
+# `## History` is deliberately absent: the ticket file needs it because
 # update_ticket_status appends there, the issue body must not have it because it
 # duplicates the banner. That asymmetry is exactly why sync stopped pushing verbatim.
 _ISSUE_BLOCKS = ("environment", "masalah", "action items",
-                 "root cause", "catatan & keputusan", "catatan")
+                 "root cause", "notes and decisions", "notes")
 
 
 # A markdown link whose target is a repo-relative path: no scheme, no leading slash, no
@@ -251,7 +251,7 @@ def _absolutise(text: str) -> str:
 
     The ticket file legitimately uses relative paths — they work in a file in the repo.
     An issue body does not resolve them, so copying them across produces links that look
-    right and go nowhere. Found while creating the first test issue: the `Dokumen` row
+    right and go nowhere. Found while creating the first test issue: the `Documents` row
     carried `[MoP](acme-retail/mop/...)` straight into the body.
     """
     return _REL_LINK.sub(
@@ -264,7 +264,7 @@ def derive_issue_body(ticket_text: str, ticket_rel: str | None = None) -> dict:
     The ticket is the working document and may be long; the issue body must answer the
     five PM questions on its own and nothing more. Nothing is lost by dropping a section
     here — the ticket file keeps everything, and the body links to it through the
-    `Dokumen` row.
+    `Documents` row.
 
     Returns {"body", "kept", "dropped", "verbatim"}. `verbatim` is True when the ticket
     has no recognisable shape at all: reducing a legacy ticket to an empty shell would be
@@ -296,9 +296,9 @@ def derive_issue_body(ticket_text: str, ticket_rel: str | None = None) -> dict:
     if not (has_banner and has_actions):
         return {"body": ticket_text.strip(), "kept": [], "dropped": [],
                 "verbatim": True,
-                "reason": ("ticket belum bentuk 5 blok — "
-                           + ("tidak ada banner; " if not has_banner else "")
-                           + ("tidak ada ## Action items" if not has_actions else "")).strip("; ")}
+                "reason": ("ticket is not in the 5-block shape: "
+                           + ("no banner; " if not has_banner else "")
+                           + ("no ## Action items" if not has_actions else "")).strip("; ")}
 
     out = list(head)
     kept, dropped = [], []
@@ -309,19 +309,19 @@ def derive_issue_body(ticket_text: str, ticket_rel: str | None = None) -> dict:
             # The body is a summary; the ticket is where the detail lives, so the link
             # has to be in the body or the detail is unreachable from the issue.
             if name.lower().startswith("environment") and ticket_rel:
-                # Append the ticket to a Dokumen row that already lists other
+                # Append the ticket to a Documents row that already lists other
                 # documents, instead of skipping it entirely.
                 for k in range(len(out) - 1, -1, -1):
-                    if "Dokumen" in out[k] and out[k].strip().startswith("|"):
+                    if "Documents" in out[k] and out[k].strip().startswith("|"):
                         url = f"https://github.com/{REPO}/blob/main/{ticket_rel}"
                         cells = out[k].strip().strip("|").split("|")
                         cur = cells[1].strip() if len(cells) > 1 else ""
                         val = f"{cur} · [ticket]({url})" if cur else f"[ticket]({url})"
-                        out[k] = f"| Dokumen | {val} |"
+                        out[k] = f"| Documents | {val} |"
                         break
                 else:
                     pass
-                if not any("Dokumen" in x for x in body):
+                if not any("Documents" in x for x in body):
                     for k in range(len(out) - 1, -1, -1):
                         if out[k].strip().startswith("|"):
                             # A full blob URL, not a repo-relative path: an ISSUE body
@@ -329,7 +329,7 @@ def derive_issue_body(ticket_text: str, ticket_rel: str | None = None) -> dict:
                             # file in the repo does, so `../acme-retail/...` would render
                             # as a dead link. The whole point is that it is clickable.
                             url = f"https://github.com/{REPO}/blob/main/{ticket_rel}"
-                            out.insert(k + 1, f"| Dokumen | [ticket]({url}) |")
+                            out.insert(k + 1, f"| Documents | [ticket]({url}) |")
                             break
         else:
             dropped.append(name)
@@ -341,7 +341,7 @@ def derive_issue_body(ticket_text: str, ticket_rel: str | None = None) -> dict:
 
 
 _PLACEHOLDER_ROW = re.compile(r"^\|\s*\d+\s*\|\s*\|", re.MULTILINE)
-_WEIGHT_NUM_RE = re.compile(r"\*\*Bobot kerja:?\*\*\s*(\d+)", re.IGNORECASE)
+_WEIGHT_NUM_RE = re.compile(r"\*\*Work weight:?\*\*\s*(\d+)", re.IGNORECASE)
 
 
 def _scope_of(body: str):
@@ -358,38 +358,38 @@ def _creation_blockers(body: str, customer: str | None = None) -> list[str]:
     The scope check applies ONLY to a customer whose customer.yaml names a `sow:`.
     Of 47 customers that is however many were deliberately switched on, so this
     blocks nothing for anyone else. It is a gate rather than a nudge for the same
-    reason the weight is: `Bobot kerja` was documented long before it was enforced
+    reason the weight is: `Work weight` was documented long before it was enforced
     and reached 7% of issues; enforced at creation it reached 93% in a month.
     """
     out = []
     if _PLACEHOLDER_ROW.search(body):
-        out.append("tabel Action items masih baris placeholder kosong "
-                   "(body tidak bisa menjawab 'bola di siapa')")
+        out.append("the Action items table still has only the empty placeholder row "
+                   "(the body cannot answer 'who is it waiting on')")
     if not _WEIGHT_NUM_RE.search(body):
         # An incident needs priority= on top of env=, so name the one that is actually
         # missing instead of sending the caller to the wrong parameter.
-        need = ("`priority=` (P1..P4) dan `env=`" if "insiden P1=" in body
+        need = ("`priority=` (P1..P4) and `env=`" if ("incident P1=" in body or "insiden P1=" in body)
                 else "`env=` (prod/non-prod)")
-        out.append(f"`Bobot kerja` belum terisi — akan hilang dari total capacity "
-                   f"tanpa peringatan; tentukan {need}, lalu isi barisnya di berkas "
-                   f"tiket dari tabel docs/standards/ops-issue-format.md")
+        out.append(f"`Work weight` is not set and would drop out of capacity totals "
+                   f"without warning; decide {need}, then fill the line in the ticket "
+                   f"file from the table in docs/standards/ops-issue-format.md")
     if customer:
         from msops.tools.scope import has_sow, parse_scope
         if has_sow(customer):
             _, _, st = parse_scope(body)
             if st in ("absent", "undecided"):
                 out.append(
-                    f"`Scope` belum diputuskan — {customer} punya SoW, jadi tiap "
-                    "issue harus menyatakan dalam/di luar SoW. Panggil "
-                    "scope_candidates() untuk melihat klausanya, lalu tulis "
-                    "baris `Scope` di berkas tiket")
+                    f"`Scope` is not decided; {customer} has a SoW, so every "
+                    "issue must state in or out of SoW. Call "
+                    "scope_candidates() to see the clauses, then write "
+                    "the `Scope` line in the ticket file")
             elif st == "no-reason":
                 out.append(
-                    "`Scope` di luar SoW tapi klausanya tidak disebut — tanpa itu "
-                    "daftarnya tidak bisa dipakai sales; isi scope_reason=")
+                    "`Scope` is out of SoW but the clause is not named; without it "
+                    "sales cannot use the list; set scope_reason=")
             elif st == "unparseable":
-                out.append("baris `Scope` tidak terbaca — pakai `dalam SoW` atau "
-                           "`di luar SoW — <klausa>`")
+                out.append("the `Scope` line cannot be read; use `in SoW` or "
+                           "`out of SoW — <clause>`")
     return out
 
 
@@ -491,13 +491,13 @@ def sync_ticket_to_github(ticket_path: Path, dry_run: bool = True,
 
     - **Does NOT own the body of an existing issue.** On update it syncs state
       (open/close), the label and the parent relation, and leaves the body alone.
-      Decided 2026-09-30: the ticket file needs `## Riwayat` (update_ticket_status
+      Decided 2026-09-30: the ticket file needs `## History` (update_ticket_status
       appends there) while the issue body must not have it, so the two cannot share
       one shape. #316 proved it — ticket and body were byte-identical, so tidying the
-      body and re-syncing would silently put Riwayat back. The issue body is
+      body and re-syncing would silently put History back. The issue body is
       canonical; issue_update_action_item and issue_rewrite_body maintain it.
     - On CREATE the body is derived from the ticket — the 5 blocks only, no
-      `## Riwayat`, no investigation prose — with a `Dokumen` row linking the ticket.
+      `## History`, no investigation prose — with a `Documents` row linking the ticket.
     - Auto-creates the customer label if missing.
     - Updates an existing issue with the same title instead of duplicating.
     - **Does NOT own the state of an existing issue either.** The ticket Status only
@@ -544,11 +544,11 @@ def sync_ticket_to_github(ticket_path: Path, dry_run: bool = True,
             "parent": fields.get("parent"),
             "body_chars": len(fields["body"]),
             "body_preview": fields["body"][:300],
-            **({"body_untouched": "issue sudah ada — body tidak disentuh",
-                "state_untouched": "state issue tidak disentuh",
+            **({"body_untouched": "issue already exists; body not touched",
+                "state_untouched": "issue state not touched",
                 **({"state_mismatch":
-                    f"ticket bilang {fields['status']!r} (-> {desired_state}), "
-                    f"issue {existing.get('state','').lower()} — tidak diubah"}
+                    f"ticket says {fields['status']!r} (-> {desired_state}), "
+                    f"issue is {existing.get('state','').lower()}; not changed"}
                    if should_close != (existing.get("state", "").lower() == "closed")
                    else {})}
                if existing else
@@ -587,8 +587,8 @@ def sync_ticket_to_github(ticket_path: Path, dry_run: bool = True,
                "body_untouched": True, "state_untouched": True}
         if should_close != (cur == "closed"):
             out["state_mismatch"] = (
-                f"ticket bilang {fields['status']!r} (-> {desired_state}), issue {cur} "
-                "— TIDAK diubah. Perbarui ticket, atau tutup/buka issue-nya sendiri.")
+                f"ticket says {fields['status']!r} (-> {desired_state}), issue is {cur}; "
+                "NOT changed. Update the ticket, or close/reopen the issue yourself.")
         if fields.get("parent"):
             out["sub_issue"] = _link_sub_issue(fields["parent"], existing["number"])
         return out
@@ -596,13 +596,13 @@ def sync_ticket_to_github(ticket_path: Path, dry_run: bool = True,
     derived = _derive_for(ticket_path, fields)
     # Gate at creation, not after. An issue born with an empty action-items row cannot
     # answer "whose ball" — one of the five questions the body exists to answer — and an
-    # unfilled `Bobot kerja` disappears from capacity totals with no warning. Catching
+    # unfilled `Work weight` disappears from capacity totals with no warning. Catching
     # it here is the difference between a rule and a documented wish: `## Referensi` was
     # mandated by the standard and was the first thing to rot.
     gate = [] if force else _creation_blockers(derived["body"], fields["customer"])
     if gate:
-        return {"error": "issue tidak dibuat — " + " · ".join(gate),
-                "hint": "lengkapi ticket-nya dulu, atau panggil dengan force=True",
+        return {"error": "issue not created: " + " · ".join(gate),
+                "hint": "complete the ticket first, or call with force=True",
                 "title": title, "action": "blocked"}
     r = _run(["gh", "issue", "create", "--repo", REPO,
               "--title", title, "--body", derived["body"],
@@ -624,8 +624,8 @@ def sync_ticket_to_github(ticket_path: Path, dry_run: bool = True,
                                _extract_task_type(ticket_path.read_text()),
                                fields["status"]))
     if derived["verbatim"]:
-        out["warning"] = ("ticket tidak punya bentuk 5 blok — body dikirim verbatim. "
-                          "Rapikan ticket-nya, atau body issue lewat issue_rewrite_body.")
+        out["warning"] = ("ticket is not in the 5-block shape; body sent verbatim. "
+                          "Reshape the ticket, or the issue body with issue_rewrite_body.")
     if fields.get("parent") and number:
         out["sub_issue"] = _link_sub_issue(fields["parent"], number)
     return out

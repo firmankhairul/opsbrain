@@ -300,8 +300,8 @@ def doc_create_project(customer: str, slug: str, dry_run: bool = True) -> dict:
         return {"dry_run": True, "would_create": [str(d / n) for n in files] + [str(d / "mop/")],
                 "preview": {n: c[:300] for n, c in files.items()}}
     return {"path": str(result), "files": [f"{n}.md" for n in ("README", "timeline", "tdd", "tracker", "handover")],
-            "next": "isi README dan timeline (mandays), tulis tdd.md, minta persetujuan TDD, lalu "
-                    "doc_create_project_mop per fase"}
+            "next": "fill README and timeline (mandays), write tdd.md, get TDD approval, then "
+                    "doc_create_project_mop per phase"}
 
 
 @mcp.tool()
@@ -377,7 +377,7 @@ def classify_task(description: str) -> dict:
 def ticket_file_update_status(ticket_path: str, new_status: str, notes: str,
                   related_doc_type: Optional[str] = None,
                   related_doc_path: Optional[str] = None) -> dict:
-    """LEGACY ticket-file flow. Update ticket status, refresh the banner, and append a dated row to `## Riwayat`.
+    """LEGACY ticket-file flow. Update ticket status, refresh the banner, and append a dated row to `## History`.
     Optionally link a related document. Works on legacy tickets too (`## Status History`).
     new_status: Open, In Progress, Pending Approval, Resolved, Escalated, Closed.
     Format: docs/standards/ops-issue-format.md"""
@@ -544,7 +544,7 @@ def issue_create(customer: str, title: str, symptom: str, impact: str,
     customer: folder slug. engagement: the client, required for a folder that holds several
     (customer `token`, one-off requests). environment: prod | non-prod | unknown. actions: only when the
     request is already concrete; otherwise one placeholder row is written and the
-    analysis replaces it. `Bobot kerja` is left TBD for whoever analyses. Refuses an
+    analysis replaces it. `Work weight` is left TBD for whoever analyses. Refuses an
     unknown customer, a missing field, emoji and a duplicate title. Label
     `customer:<slug>`, board status Todo, no assignee. ALWAYS dry_run=True first and show
     the preview. Do not use ticket_file_sync_to_issue for this."""
@@ -600,7 +600,7 @@ def issue_classify(number: int, type: str, env: str, priority: Optional[str] = N
     clause): read scope_candidates first, the tool never decides scope from keywords.
     kind: "bau" (default) or "project" — a project is sustained multi-deliverable work
     with its own <slug>/projects/<name>/ folder: board Segment=Project, full MoPs (no
-    MoP-lite), one umbrella issue per project. Changes only the `Bobot kerja` and `Scope`
+    MoP-lite), one umbrella issue per project. Changes only the `Work weight` and `Scope`
     banner lines, the scope:* label and the board Weight/Segment, and posts one dated
     ACTION comment with the decision. ALWAYS dry_run=True first and show the preview."""
     return _classify_issue(number, type, env, priority=priority, scope=scope,
@@ -615,9 +615,9 @@ def issue_analyze(number: int, type: str, env: str, actions: list[str],
     """Analyze in ONE call: owner, classification, action items, banner and board.
 
     The usual way from Get to Ship. Replaces the intake placeholder table with `actions`
-    (each "Action | PIC", PIC defaults to Example MSP), writes `Bobot kerja` and `Scope` from the
+    (each "Action | PIC", PIC defaults to Example MSP), writes `Work weight` and `Scope` from the
     same table and checks as issue_classify, records the decision in one ACTION comment,
-    sets the banner to In Progress with Tahap Ship and Next = the first item, and mirrors
+    sets the banner to In Progress with Stage Ship and Next = the first item, and mirrors
     Status, Weight and Segment onto the board. `login` sets the owner when there is none.
 
     type, env, priority, scope, scope_reason, kind: as issue_classify. Refuses a table that
@@ -632,8 +632,8 @@ def issue_next(number: int) -> dict:
     """Where an issue stands in the flow and the ONE next step, read live from GitHub.
 
     Start here whenever an issue number comes up. Returns the stage (Get, Analyze, Ship,
-    Done, as `Tahap`), the next step with the command to run, and who holds it. Read-only.
-    The same function writes the banner's `Tahap` and `Next`, so the answer here and the
+    Done, as `Stage`), the next step with the command to run, and who holds it. Read-only.
+    The same function writes the banner's `Stage` and `Next`, so the answer here and the
     one in the issue cannot differ."""
     return _next_for(number)
 
@@ -652,7 +652,7 @@ def issue_resolve(number: int, reply_evidence: str, docs_delta: str, source: str
     """Close an issue the way the flow defines Done: fix verified, customer reply sent, Docs
     Delta recorded. Writes the `Docs Delta` row (Environment), sets the banner to Resolved,
     posts one RESOLUTION comment (reply evidence, docs delta, and `source`: who decided, e.g.
-    "atas instruksi <nama>; persetujuan Pak X via WA 13 Okt"), closes the issue and sets the
+    "on instruction of <name>; approved by Mr X via chat 13 Oct"), closes the issue and sets the
     board to Done. Refuses while action items are still open (force=True overrides and says
     so) and while the issue has no owner. Every row Done does NOT do this automatically;
     this is the explicit, human-decided step. Preview in normal mode; an explicit
@@ -709,7 +709,7 @@ def issue_update_action_item(issue: int, item: int, status: str, note: str,
     Use this instead of `gh issue comment` for every progress report. One call keeps in
     step the three things that must never drift apart (docs/standards/ops-issue-format.md):
       - the action-item row's state
-      - the status banner, whose `Next` and `Bola di` are RECOMPUTED from the next open
+      - the status banner, whose `Next` and `Waiting on` are RECOMPUTED from the next open
         row and never typed by hand — that is what stops a body going stale
       - a dated comment holding the evidence, whose URL is linked back into the row on
         completion
@@ -724,7 +724,7 @@ def issue_update_action_item(issue: int, item: int, status: str, note: str,
     trail record the movement. Repeated attempts are counted and surface the `+3 rework`
     weight adder.
 
-    Analyze gate: `in_progress` and `done` are refused while `Bobot kerja` is still TBD;
+    Analyze gate: `in_progress` and `done` are refused while `Work weight` is still TBD;
     the refusal names the issue_classify call to run. `force=True` passes the gate and
     records that in the comment; use it only with the reason in `note`.
 
@@ -742,14 +742,14 @@ def issue_update_action_item(issue: int, item: int, status: str, note: str,
 
 @mcp.tool()
 def issue_rewrite_body(number: int, body: Optional[str] = None, comment: Optional[str] = None,
-                 reason: str = "Dirapikan ke format 5 blok "
+                 reason: str = "Reshaped into the 5-block format "
                                "(docs/standards/ops-issue-format.md).",
                  dry_run: bool = True, force: bool = False) -> dict:
     """Rewrite ONE issue body, archiving the old one first — for legacy cleanup.
 
     Use this to bring an existing issue INTO the 5-block shape; use issue_update_action_item
     for an issue already in shape. You compose `body` yourself: a script cannot judge
-    which prose belongs in `## Masalah` versus `## Catatan`, so the judgement stays with
+    which prose belongs in `## Problem` versus `## Notes`, so the judgement stays with
     you and this tool only guarantees the cost of being wrong stays recoverable.
 
     Three guards, because an overwritten body cannot be recovered through the API:
@@ -758,7 +758,7 @@ def issue_rewrite_body(number: int, body: Optional[str] = None, comment: Optiona
       3. the new body must not answer fewer of the five PM questions than the old one
 
     Guards 2 and 3 refuse by default; `force=True` proceeds and says so, and the archive
-    comment is written either way. A changed `Bobot kerja` line is refused the same way:
+    comment is written either way. A changed `Work weight` line is refused the same way:
     the weight is changed only through issue_classify. One issue per call — no batch mode, deliberately.
     ALWAYS run dry_run=True first and show the preview before executing."""
     return _update_issue(number, body=body, comment=comment, reason=reason,
@@ -789,7 +789,7 @@ def issue_set_board_fields(customer: str, number: int, status: Optional[str] = N
 
     status:  Pending Approval | Todo | In Progress | Done
     segment: Project | Monthly Report | Incident | Change | BAU
-    weight:  the number from the issue's `Bobot kerja` line. The markdown is canonical;
+    weight:  the number from the issue's `Work weight` line. The markdown is canonical;
              this is the sortable mirror, so pass the same value, do not invent one.
     due:     YYYY-MM-DD
 
@@ -813,7 +813,7 @@ def report_work_weight(customer: str, period: Optional[str] = None,
     period: "YYYY-MM", filtered on when the issue CLOSED — capacity is about when work
             landed. Omit for all time. state: closed (default) | open | all.
 
-    Reports the gaps rather than printing a clean number: issues whose `Bobot kerja` is
+    Reports the gaps rather than printing a clean number: issues whose `Work weight` is
     still an unfilled placeholder are EXCLUDED from the total and listed, because a
     placeholder silently shrinks it; issues with no assignee are counted but listed
     separately, since per-person capacity from rows that name nobody is not capacity
@@ -872,7 +872,7 @@ def sow_status(customer: str) -> dict:
 
 @mcp.tool()
 def sync_weight_to_board(customer: str, dry_run: bool = True) -> dict:
-    """Mirror each issue's `Bobot kerja` onto its project-board Weight field.
+    """Mirror each issue's `Work weight` onto its project-board Weight field.
 
     The markdown is canonical and the board is the sortable mirror — but GitHub Projects
     Insights reads the BOARD, so a weight that exists only in the body is invisible to
@@ -909,12 +909,12 @@ def refresh_customer_docs(customer: str, doc_type: str = "all", profile: Optiona
     if profile:
         acc = next((a for a in accounts if a.profile == profile), None)
         if acc is None:
-            return {"error": f"profile {profile!r} tidak ada di {c.folder}/customer.yaml",
+            return {"error": f"profile {profile!r} is not in {c.folder}/customer.yaml",
                     "profiles": [a.profile for a in accounts]}
     elif len(accounts) == 1:
         acc = accounts[0]
     else:
-        return {"error": f"{c.name} punya {len(accounts)} akun AWS; sebutkan profile=",
+        return {"error": f"{c.name} has {len(accounts)} AWS accounts; pass profile=",
                 "accounts": [{"profile": a.profile, "id": a.id, "purpose": a.purpose,
                               "role": a.role} for a in accounts]}
     return _refresh_docs(REPO_ROOT, c.folder, acc.profile, acc.region, doc_type, dry_run=dry_run)

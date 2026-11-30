@@ -35,7 +35,7 @@ This schema defines how customer documentation is maintained across cloud, platf
     data/                #   raw exports behind those reports (csv, json)
   projects/<name>/       # sustained project work, kebab-case, no spaces (doc_create_project):
     README.md            #   brief, scope, stakeholders, phase table, umbrella issue
-    timeline.md          #   phases, dates, MANDAYS (estimate, not Bobot kerja)
+    timeline.md          #   phases, dates, MANDAYS (estimate, not Work weight)
     tdd.md               #   Technical Design Document, approved before execution
     tracker.md           #   customer-facing progress per phase
     handover.md          #   BAST basis + internal handover to BAU

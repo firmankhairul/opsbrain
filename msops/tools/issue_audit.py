@@ -56,32 +56,32 @@ _EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u231A-\u23
 _STEP_HEADING = re.compile(r"^(\d+\.\d|step\s|langkah\s|checklist)", re.IGNORECASE)
 
 # The 5 blocks. Block 5 is titled "Root cause" for incidents and
-# "Catatan & keputusan" for changes, so either satisfies it.
+# "Notes and decisions" for changes, so either satisfies it.
 BLOCK_ALIASES: dict[str, tuple[str, ...]] = {
     "Environment": ("environment",),
-    "Masalah": ("masalah",),
+    "Problem": ("problem",),
     "Action items": ("action items",),
-    "Block 5 (Root cause / Catatan)": ("root cause", "catatan & keputusan", "catatan"),
+    "Block 5 (Root cause / Notes)": ("root cause", "notes and decisions", "notes"),
 }
 # History is mandatory in a ticket file but NOT part of the high-level body — it is
 # a dated trail, which the standard puts in comments. Tracked separately so the
 # audit can flag it as "move out" rather than "missing".
-HISTORY_ALIASES = ("riwayat", "status history")
+HISTORY_ALIASES = ("history", "riwayat", "status history")
 
 _BANNER_STATUS = re.compile(r"^>\s*\*\*status:?\*\*:?\s*(.+)", re.MULTILINE | re.IGNORECASE)
-_BANNER_UPDATED = re.compile(r"^>\s*\*\*update terakhir:?\*\*", re.MULTILINE | re.IGNORECASE)
-_WEIGHT = re.compile(r"\*\*bobot kerja:?\*\*\s*(.+)", re.IGNORECASE)
-_WEIGHT_NUM = re.compile(r"\*\*bobot kerja:?\*\*\s*(\d+)", re.IGNORECASE)
+_BANNER_UPDATED = re.compile(r"^>\s*\*\*last update:?\*\*", re.MULTILINE | re.IGNORECASE)
+_WEIGHT = re.compile(r"\*\*work weight:?\*\*\s*(.+)", re.IGNORECASE)
+_WEIGHT_NUM = re.compile(r"\*\*work weight:?\*\*\s*(\d+)", re.IGNORECASE)
 _HEADING = re.compile(r"^#{2,3}\s+(.+?)\s*$", re.MULTILINE)
 
 # The five questions a PM asks in a sync-up, and what in the body answers each. The
 # body has to answer them WITHOUT opening comments — that is the acceptance test, and
 # it outranks every cosmetic finding.
 _PM_QUESTIONS: dict[str, tuple[str, str]] = {
-    "di mana ini berdiri": ("status",   r"^>\s*\*\*status:?\*\*:?\s*\S"),
-    "bola di siapa":       ("bola di",  r"\*\*bola di:?\*\*:?\s*[^\s·|]"),
-    "next step apa":       ("next",     r"\*\*next:?\*\*:?\s*[^\s·|]"),
-    "update terakhir":     ("update",   r"\*\*update terakhir:?\*\*:?\s*\S"),
+    "where does it stand":  ("status",   r"^>\s*\*\*status:?\*\*:?\s*\S"),
+    "who is it waiting on": ("waiting on", r"\*\*waiting on:?\*\*:?\s*[^\s·|]"),
+    "what is the next step": ("next",   r"\*\*next:?\*\*:?\s*[^\s·|]"),
+    "last update":          ("update",   r"\*\*last update:?\*\*:?\s*\S"),
     "PIC per action item": ("pic",      r"\|\s*PIC\s*\|"),
 }
 # Open, has pending work, and nothing has moved for this long: the PM's first question.
@@ -106,36 +106,36 @@ _DONE_WORDS = ("resolved", "closed", "done", "selesai")
 #   merge  -> fold into an existing block
 #   move   -> out of the body entirely (dated comment, or a linked .md file)
 HEADING_ADVICE: dict[str, tuple[str, str]] = {
-    "status history":      ("move",   "comment bertanggal (atau biarkan di ticket file)"),
-    "riwayat":             ("move",   "ticket file saja — body issue tidak punya ## Riwayat, duplikat banner"),
+    "status history":      ("move",   "dated comment (or leave it in the ticket file)"),
+    "riwayat":             ("move",   "ticket file only; the issue body has no ## History, it duplicates the banner"),
     # Dropped as a block on 2026-09-30: nothing maintained it, so it rotted. Evidence
     # now rides on the action-item row; standing docs go to Environment.
-    "referensi":           ("move",   "dibongkar — link bukti ke baris Action items, dokumen tetap ke row `Dokumen` di ## Environment"),
-    "related documents":   ("move",   "dibongkar — link bukti ke baris Action items, dokumen tetap ke row `Dokumen` di ## Environment"),
-    "reference":           ("move",   "dibongkar — link bukti ke baris Action items, dokumen ke row `Dokumen`"),
-    "references":          ("move",   "dibongkar — link bukti ke baris Action items, dokumen ke row `Dokumen`"),
-    "issue":               ("rename", "## Masalah"),
-    "description":         ("merge",  "## Masalah"),
-    "objective":           ("merge",  "## Masalah"),
-    "summary":             ("merge",  "## Masalah"),
-    "scope":               ("merge",  "## Masalah"),
-    "investigation":       ("move",   "comment bertanggal — jejak, bukan keadaan sekarang"),
+    "referensi":           ("move",   "split up: evidence links go on Action items rows, documents stay in the `Documents` row of ## Environment"),
+    "related documents":   ("move",   "split up: evidence links go on Action items rows, documents stay in the `Documents` row of ## Environment"),
+    "reference":           ("move",   "split up: evidence links go on Action items rows, documents in the `Documents` row"),
+    "references":          ("move",   "split up: evidence links go on Action items rows, documents in the `Documents` row"),
+    "issue":               ("rename", "## Problem"),
+    "description":         ("merge",  "## Problem"),
+    "objective":           ("merge",  "## Problem"),
+    "summary":             ("merge",  "## Problem"),
+    "scope":               ("merge",  "## Problem"),
+    "investigation":       ("move",   "dated comment: a trail, not the current state"),
     "analysis":            ("move",   "comment bertanggal"),
     "analysis — root cause": ("rename", "## Root cause"),
-    "resolution":          ("move",   "comment bertanggal; hasilnya ke ## Action items"),
+    "resolution":          ("move",   "dated comment; the outcome goes in ## Action items"),
     "result":              ("merge",  "## Action items"),
     "action items":        ("rename", "## Action items (huruf kecil 'items')"),
     "root cause":          ("rename", "## Root cause (huruf kecil 'cause')"),
-    "notes":               ("rename", "## Catatan & keputusan"),
-    "catatan":             ("rename", "## Catatan & keputusan"),
-    "status":              ("merge",  "status banner (blok 1)"),
+    "notes":               ("rename", "## Notes and decisions"),
+    "notes":             ("rename", "## Notes and decisions"),
+    "status":              ("merge",  "status banner (block 1)"),
     "instance":            ("merge",  "## Environment"),
     "instances":           ("merge",  "## Environment"),
-    "raci":                ("move",   ".md file, di-link dari row `Dokumen` di ## Environment"),
-    "risk assessment":     ("move",   ".md file, di-link dari row `Dokumen` di ## Environment"),
-    "email to customer":   ("move",   "comment — komunikasi, bukan keadaan sekarang"),
-    "recommendation":      ("rename", "## Catatan & keputusan"),
-    "recommendation (not executed)": ("rename", "## Catatan & keputusan"),
+    "raci":                ("move",   ".md file, linked from the `Documents` row of ## Environment"),
+    "risk assessment":     ("move",   ".md file, linked from the `Documents` row of ## Environment"),
+    "email to customer":   ("move",   "comment: communication, not the current state"),
+    "recommendation":      ("rename", "## Notes and decisions"),
+    "recommendation (not executed)": ("rename", "## Notes and decisions"),
 }
 
 
@@ -159,7 +159,7 @@ def _advice_for(heading: str) -> tuple[str, str]:
             return advice
     # Everything else is one-off prose. It is not wrong to have written it, but it
     # does not belong in a body that must answer "where does this stand".
-    return ("move", "comment atau .md file — bukan salah satu dari 5 blok")
+    return ("move", "comment or .md file; not one of the 5 blocks")
 
 
 def detail_signals(body: str) -> list[dict]:
@@ -194,8 +194,8 @@ def detail_signals(body: str) -> list[dict]:
                 "kind": "raw-table",
                 "where": table_section,
                 "size": table_rows,
-                "advice": f"tabel {table_rows} baris = inventaris mentah → .md file, "
-                          "sisakan 1 baris ringkasan + link",
+                "advice": f"table of {table_rows} rows = raw inventory → .md file, "
+                          "keep a 1-line summary + link",
             })
         table_rows = 0
 
@@ -207,8 +207,8 @@ def detail_signals(body: str) -> list[dict]:
                         "kind": "code-block",
                         "where": fence_section,
                         "size": fence_lines,
-                        "advice": f"blok {fence_lines} baris (perintah/output/manifest) → "
-                                  "comment kalau itu bukti eksekusi, .md file kalau itu konfigurasi",
+                        "advice": f"block of {fence_lines} lines (command/output/manifest) → "
+                                  "comment if it is execution evidence, .md file if it is configuration",
                     })
                 fence_open = False
                 fence_lines = 0
@@ -229,8 +229,8 @@ def detail_signals(body: str) -> list[dict]:
                     "kind": "execution-steps",
                     "where": section,
                     "size": 0,
-                    "advice": "prosedur langkah-demi-langkah → MoP (.md file), "
-                              "body cukup menyebut fase mana yang jalan",
+                    "advice": "step-by-step procedure → MoP (.md file); "
+                              "the body only names which phase is running",
                 })
             continue
 
@@ -246,7 +246,7 @@ def detail_signals(body: str) -> list[dict]:
     flush_table()
     if fence_open and fence_lines > 2:
         out.append({"kind": "code-block", "where": fence_section, "size": fence_lines,
-                    "advice": "blok kode tidak tertutup — periksa body"})
+                    "advice": "unclosed code block; check the body"})
     return out
 
 
@@ -334,7 +334,7 @@ def audit_body(number: int, title: str, state: str, body: str,
 
     # Findings, most-misleading first. The order is the point: a body that
     # contradicts the issue state makes a reader act wrongly, while a heading
-    # named "Notes" instead of "Catatan & keputusan" only makes them scroll.
+    # named "Notes" instead of "Notes and decisions" only makes them scroll.
     findings: list[dict] = []
 
     if banner_status:
@@ -343,14 +343,14 @@ def audit_body(number: int, title: str, state: str, body: str,
         if state.upper() == "CLOSED" and not says_done:
             findings.append({
                 "severity": "contradiction",
-                "detail": f"issue CLOSED tapi banner bilang '{banner_status}' — "
-                          "pembaca yang percaya body dapat jawaban salah (pola #316)",
+                "detail": f"issue CLOSED but the banner says '{banner_status}'; "
+                          "a reader who trusts the body gets a wrong answer",
             })
         if state.upper() == "OPEN" and says_done:
             findings.append({
                 "severity": "contradiction",
-                "detail": f"issue OPEN tapi banner bilang '{banner_status}' — "
-                          "selesaikan salah satu: tutup issue, atau perbarui banner",
+                "detail": f"issue OPEN but the banner says '{banner_status}'; "
+                          "fix one: close the issue, or update the banner",
             })
 
     # The acceptance test: which of the five PM questions the body cannot answer.
@@ -368,8 +368,8 @@ def audit_body(number: int, title: str, state: str, body: str,
     if unanswered:
         findings.append({
             "severity": "pm-insufficient",
-            "detail": "body tidak menjawab: " + " · ".join(unanswered)
-                      + f" ({len(unanswered)} dari 5) — PM harus buka comment atau nanya orang",
+            "detail": "body does not answer: " + " · ".join(unanswered)
+                      + f" ({len(unanswered)} of 5); a PM has to open comments or ask someone",
             "unanswered": unanswered,
         })
 
@@ -380,8 +380,8 @@ def audit_body(number: int, title: str, state: str, body: str,
     if orphan:
         findings.append({
             "severity": "pending-in-comment",
-            "detail": f"{len(orphan)} action item terbuka hanya ada di comment, tidak di "
-                      f"tabel Action items: {'; '.join(x[:48] for x in orphan[:3])}"
+            "detail": f"{len(orphan)} open action items exist only in comments, not in the "
+                      f"Action items table: {'; '.join(x[:48] for x in orphan[:3])}"
                       + (" …" if len(orphan) > 3 else ""),
             "items": orphan,
         })
@@ -400,33 +400,33 @@ def audit_body(number: int, title: str, state: str, body: str,
     if state.upper() == "OPEN" and idle_days is not None and idle_days >= STALE_DAYS:
         findings.append({
             "severity": "stale",
-            "detail": f"{idle_days} hari tanpa update"
-                      + (f", {pending_rows} action item masih pending" if pending_rows else "")
-                      + " — tidak ada checkpoint",
+            "detail": f"{idle_days} days without an update"
+                      + (f", {pending_rows} action items still pending" if pending_rows else "")
+                      + "; no checkpoint",
         })
 
     found = sorted(set(_EMOJI.findall(f"{title}\n{body}")))
     if found:
         findings.append({
             "severity": "emoji",
-            "detail": f"emoji di judul/body: {' '.join(found)} — pakai kata "
-                      "(Done/In Progress/Pending/Blocker), lihat ops-issue-format.md",
+            "detail": f"emoji in title/body: {' '.join(found)}; use words "
+                      "(Done/In Progress/Pending/Blocker), see ops-issue-format.md",
         })
 
     if board:
         bs = (board.get("status") or "").strip()
         if bs == "Done" and state.upper() == "OPEN":
             findings.append({"severity": "contradiction",
-                             "detail": "board Status=Done tapi issue masih OPEN"})
+                             "detail": "board Status=Done but the issue is still OPEN"})
         if bs and bs != "Done" and state.upper() == "CLOSED":
             findings.append({"severity": "contradiction",
-                             "detail": f"issue CLOSED tapi board Status={bs}"})
+                             "detail": f"issue CLOSED but board Status={bs}"})
         if not bs:
             findings.append({"severity": "board-field",
-                             "detail": "board Status kosong — item tidak muncul di kolom mana pun"})
+                             "detail": "board Status is empty; the item shows in no column"})
         if not (board.get("segment") or "").strip():
             findings.append({"severity": "board-field",
-                             "detail": "board Segment kosong — board tidak bisa di-group per jenis kerja"})
+                             "detail": "board Segment is empty; the board cannot group by work type"})
 
     if customer:
         from msops.tools.scope import has_sow, parse_scope
@@ -435,35 +435,35 @@ def audit_body(number: int, title: str, state: str, body: str,
             if _sst == "absent":
                 findings.append({
                     "severity": "scope",
-                    "detail": "tidak ada baris 'Scope' — tidak terhitung di daftar "
-                              "aktivitas luar-SoW; issue ini dibuat sebelum aturan "
-                              "scope berlaku"})
+                    "detail": "no 'Scope' line; not counted in the list of "
+                              "out-of-SoW activities; this issue predates the "
+                              "scope rule"})
             elif _sst == "undecided":
                 findings.append({
                     "severity": "scope",
-                    "detail": "baris 'Scope' masih placeholder — belum ada yang "
-                              "memutuskan dalam atau di luar SoW"})
+                    "detail": "'Scope' line is still a placeholder; nobody has "
+                              "decided in or out of SoW"})
             elif _sst == "no-reason":
                 findings.append({
                     "severity": "scope",
-                    "detail": "ditandai di luar SoW tanpa menyebut klausanya — "
-                              "tanpa itu baris ini tidak bisa dipakai sales"})
+                    "detail": "marked out of SoW without naming the clause; "
+                              "without it sales cannot use this line"})
             elif _sst == "unparseable":
                 findings.append({
                     "severity": "scope",
-                    "detail": "baris 'Scope' tidak terbaca — pakai 'dalam SoW' "
-                              "atau 'di luar SoW — <klausa>'"})
+                    "detail": "'Scope' line cannot be read; use 'in SoW' "
+                              "or 'out of SoW — <clause>'"})
 
     if weight is None:
         if weight_raw:
             findings.append({
                 "severity": "weight",
-                "detail": f"Bobot kerja masih placeholder ('{weight_raw[:40]}') — regex agregasi "
-                          "cari angka, jadi issue ini hilang dari total tanpa warning",
+                "detail": f"Work weight is still a placeholder ('{weight_raw[:40]}'); the aggregation regex "
+                          "looks for a number, so this issue drops out of totals without warning",
             })
         else:
             findings.append({"severity": "weight",
-                             "detail": "tidak ada baris 'Bobot kerja' — tidak terhitung di capacity planning"})
+                             "detail": "no 'Work weight' line; not counted in capacity planning"})
 
     # Missing blocks are only reported for a body that is ALREADY too long. The
     # blocks exist to organise content, so "470 lines and still no Action items
@@ -474,7 +474,7 @@ def audit_body(number: int, title: str, state: str, body: str,
     # wants the raw picture has it.
     if missing and (signals or len(lines) > VERBOSE_LINES):
         findings.append({"severity": "missing-block",
-                         "detail": "blok hilang: " + ", ".join(missing)})
+                         "detail": "missing blocks: " + ", ".join(missing)})
 
     # Register, not length. A body holding execution-level content is the defect;
     # the line count is only how it shows up.
@@ -484,26 +484,26 @@ def audit_body(number: int, title: str, state: str, body: str,
             kinds[s["kind"]] = kinds.get(s["kind"], 0) + 1
         findings.append({
             "severity": "detail-in-body",
-            "detail": "body memuat materi level eksekusi: "
+            "detail": "body holds execution-level material: "
                       + ", ".join(f"{v}× {k}" for k, v in kinds.items())
-                      + " — pindahkan, detailnya tetap terbaca dari comment / .md file",
+                      + "; move it, the detail stays readable in a comment / .md file",
         })
 
     movable = [n["heading"] for n in nonstandard if n["action"] == "move"]
     if not signals and len(lines) > VERBOSE_LINES:
         # Long, but nothing is shaped like detail — so it is verbose prose rather
         # than misplaced content. Weakest finding there is, and reported last.
-        hint = f"; kandidat dipindah: {', '.join(movable[:4])}" if movable else ""
+        hint = f"; candidates to move: {', '.join(movable[:4])}" if movable else ""
         findings.append({
             "severity": "verbose",
-            "detail": f"{len(lines)} baris tanpa blok detail yang jelas — "
-                      f"prosa terlalu banyak untuk body ringkasan{hint}",
+            "detail": f"{len(lines)} lines without a clear detail block; "
+                      f"too much prose for a summary body{hint}",
         })
 
     if nonstandard:
         findings.append({
             "severity": "heading",
-            "detail": f"{len(nonstandard)} heading di luar kosakata standar",
+            "detail": f"{len(nonstandard)} headings outside the standard vocabulary",
         })
 
     return {

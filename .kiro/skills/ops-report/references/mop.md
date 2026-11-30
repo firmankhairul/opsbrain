@@ -39,6 +39,6 @@ Documents issued as `CR-YYYY-MM-DD-*` keep that name inside `mop/`. Do not renam
 
 ## Cross-references
 
-- Every MoP is linked from its ticket (the `Dokumen` row of the ticket's `## Environment`).
+- Every MoP is linked from its ticket (the `Documents` row of the ticket's `## Environment`).
 - A MoP that remediates an incident is linked from that incident report's Action Items.
 - If executing the MoP causes an incident, link MoP and incident report both ways.

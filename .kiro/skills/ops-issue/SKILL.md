@@ -26,7 +26,7 @@ Todo      In Progress   In Progress / Pending Approval   Done
 
 Who runs which stage is the team's business, not this skill's. **Do not work out
 the stage yourself: call `issue_next(N)` first.** It returns the stage and the one next
-step with its command, the same answer the banner's `Tahap` and `Next` lines carry. For
+step with its command, the same answer the banner's `Stage` and `Next` lines carry. For
 a daily queue use `issue_list(stage="Get")` and `issue_list(stage="Analyze")`; rows
 marked `stuck` have sat there more than 3 days.
 
@@ -37,7 +37,7 @@ marked `stuck` have sat there more than 3 days.
    `**Parent**:` line. A new incident on an old problem is a new issue:
    `Recurrence of #N`.
 2. **Progress goes through `issue_update_action_item`, never a free-form comment.** It
-   updates the table row, recomputes the banner (`Next`, `Bola di`) and posts
+   updates the table row, recomputes the banner (`Next`, `Waiting on`) and posts
    the dated evidence comment in one call. Do not post a progress report,
    checklist or status heading ("Progress Update", "DONE", "Sisa") by hand: it
    leaves the body stale and hides the open items in a comment.
@@ -52,7 +52,7 @@ marked `stuck` have sat there more than 3 days.
    docs and closure updates can execute directly. Preview substantive rewrites.
 6. **Do not use `ticket_file_sync_to_issue` for issue-first work.** It builds an
    issue from a finished ticket file and refuses one whose action items are still
-   a placeholder or whose `Bobot kerja` is unfilled. Issue-first work starts on
+   a placeholder or whose `Work weight` is unfilled. Issue-first work starts on
    GitHub with `issue_create`.
 7. No emoji in titles, bodies or comments. Artifacts are English; chat follows
    the user's language.
@@ -120,10 +120,10 @@ before it is done.
    actions=["Action | PIC", ...], priority, scope, scope_reason, kind, login,
    dry_run=True)` replaces the placeholder row with the real rows (one action, a PIC,
    status `Pending`), sets the owner when `login` is given, writes weight and scope as
-   below, turns the banner to Tahap Ship and mirrors the board; one preview, one approval.
+   below, turns the banner to Stage Ship and mirrors the board; one preview, one approval.
    It refuses a table that already holds real rows; there, and to reclassify, use
    `issue_classify(number, type, env, priority, scope, scope_reason, dry_run=True)`:
-   it computes `Bobot kerja` from the standard table (never type the number), writes
+   it computes `Work weight` from the standard table (never type the number), writes
    the `Scope` line and label only for a customer whose `customer.yaml` names a `sow:`
    (`sow_status`; read `scope_candidates(customer, <activity>)` first, the user decides,
    never keyword matching; customers without `sow:` get no Scope line at all), mirrors
@@ -137,7 +137,7 @@ before it is done.
 4. **Verify each item, read-only.** Is the problem still present, is the
    resource what the row says. Record it with
    `issue_update_action_item(..., status="in_progress", note=<finding>)`; it is refused
-   while `Bobot kerja` is still `TBD` (run step 3 first; `force=True` only with the reason
+   while `Work weight` is still `TBD` (run step 3 first; `force=True` only with the reason
    in `note`, and it is recorded). If it
    differs from the earlier suspicion, write "previously suspected X, corrected
    to Y" in the body. **When what you read live differs from the customer docs, say so
@@ -155,7 +155,7 @@ Goal: each action item executed, with evidence in the body trail.
    approval row (PIC = who decides) set to `pending_approval`.
 2. **Document only if an item needs it.** A MoP or incident report is created
    with `doc_create_mop` / `doc_create_incident_report` (`dry_run=True` first), then
-   filled in with `ops-report`. Link it from the `Dokumen` row in Environment.
+   filled in with `ops-report`. Link it from the `Documents` row in Environment.
 3. **Docs Delta, at the moment you have the data.** After an action item that created,
    changed or removed a resource is `done`, or when a live read contradicted a doc, draft
    the update to the affected core doc (`<slug>/docs/instances.md`, `network.md`, ...) as a
@@ -179,8 +179,8 @@ Goal: each action item executed, with evidence in the body trail.
    operator-directed closure recorded per `ops-rules.md` (identify any communication
    follow-up truthfully):
    `issue_resolve(N, reply_evidence=<when and how the reply went>,
-   docs_delta="diperbarui: <files>" | "tidak ada perubahan", source=<who decided,
-   e.g. "atas instruksi <user>; persetujuan <name> via <channel> <date>">, dry_run=True)`,
+   docs_delta="updated: <files>" | "no changes", source=<who decided,
+   e.g. "on instruction of <user>; approved by <name> via <channel> <date>">, dry_run=True)`,
    then `dry_run=False` after approval; an end-to-end plan that explicitly includes
    closure already supplies it for this routine write. It writes the `Docs Delta` row, sets the banner to `Resolved`,
    posts the RESOLUTION comment, closes the issue and sets the board to Done. Every row

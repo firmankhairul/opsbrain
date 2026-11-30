@@ -114,7 +114,7 @@ def _value_flags(field: dict, value) -> list[str] | str:
     if "SingleSelect" in t:
         opt = field["options"].get(str(value))
         if opt is None:
-            return (f"'{value}' bukan pilihan yang ada; yang tersedia: "
+            return (f"'{value}' is not an existing option; available: "
                     + ", ".join(sorted(field["options"])))
         return ["--single-select-option-id", opt]
     if "Date" in t or str(value).count("-") == 2 and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(value)):
@@ -136,7 +136,7 @@ def set_board_fields(customer: str, number: int, status: Optional[str] = None,
     segment:  Project | Monthly Report | Incident | Change | BAU
     board:    the customer's `github_project:` when it has one, else the shared board
               (SHARED_BOARD); on the shared board the Customer field is set as well
-    weight:   the number from the issue's `Bobot kerja` line. The markdown is canonical;
+    weight:   the number from the issue's `Work weight` line. The markdown is canonical;
               this is the sortable mirror, so pass the same value rather than a new one.
     due:      YYYY-MM-DD
 
@@ -146,13 +146,13 @@ def set_board_fields(customer: str, number: int, status: Optional[str] = None,
     want = {k: v for k, v in (("Status", status), ("Segment", segment),
                               ("Weight", weight), ("Due", due)) if v is not None}
     if not want:
-        return {"error": "tidak ada field yang diberikan — "
-                         "beri status, segment, weight, atau due"}
+        return {"error": "no field given; "
+                         "pass status, segment, weight, or due"}
 
     board = board_number(customer)
     if board is None:
-        return {"error": f"{customer} tidak punya board: customer tidak dikenal "
-                         f"(tidak ada {customer}/customer.yaml) atau github_project: none"}
+        return {"error": f"{customer} has no board: unknown customer "
+                         f"(no {customer}/customer.yaml) or github_project: none"}
 
     fields = _fields(board)
     # On the shared board the Customer column is what makes per-customer views possible,
@@ -162,7 +162,7 @@ def set_board_fields(customer: str, number: int, status: Optional[str] = None,
         want = {**want, "Customer": customer.lower()}
     missing = [k for k in want if k not in fields]
     if missing:
-        return {"error": f"board #{board} tidak punya field: {', '.join(missing)}",
+        return {"error": f"board #{board} is missing fields: {', '.join(missing)}",
                 "available": sorted(fields)}
 
     # Validate every value before writing any of them: a half-applied change is worse
@@ -189,13 +189,13 @@ def set_board_fields(customer: str, number: int, status: Optional[str] = None,
         add = _run(["gh", "project", "item-add", str(board), "--owner", OWNER,
                     "--url", f"https://github.com/{REPO}/issues/{number}"])
         if add.returncode != 0:
-            return {**out, "error": f"issue #{number} belum di board #{board} dan "
-                                    f"gagal ditambahkan: {add.stderr.strip()}"}
+            return {**out, "error": f"issue #{number} is not on board #{board} and "
+                                    f"could not be added: {add.stderr.strip()}"}
         out["added_to_board"] = True
         item = _item_id(board, number)
         if item is None:
-            return {**out, "error": f"issue #{number} ditambahkan ke board #{board} "
-                                    "tapi item-nya tidak ditemukan setelahnya"}
+            return {**out, "error": f"issue #{number} was added to board #{board} "
+                                    "but its item was not found afterwards"}
     proj = _project(board)
     if "error" in proj:
         return {**out, **proj}
@@ -213,9 +213,9 @@ def set_board_fields(customer: str, number: int, status: Optional[str] = None,
 # The decision `issue_classify` records in its ACTION comment. The weight line it writes
 # ("5 — dasar 3 × produksi (1,5)") does not name the task type, and a base of 3 or 8 is
 # shared by a change and an incident, so the comment is the only place the type survives.
-_KLASIFIKASI = re.compile(r"\*\*Klasifikasi:\*\*\s*([a-z-]+)", re.IGNORECASE)
+_KLASIFIKASI = re.compile(r"\*\*Classification:\*\*\s*([a-z-]+)", re.IGNORECASE)
 # Older weight lines did name it: "12 — `change-high` (8) × produksi (1,5)".
-_TYPE_IN_WEIGHT = re.compile(r"Bobot kerja:\*\*[^\n]*?\b(change-low|change-high|check|"
+_TYPE_IN_WEIGHT = re.compile(r"Work weight:\*\*[^\n]*?\b(change-low|change-high|check|"
                              r"incident|insiden)\b", re.IGNORECASE)
 
 
@@ -223,7 +223,7 @@ def derive_board_fields(iss: dict, body: Optional[str] = None) -> dict:
     """Status, Weight and Segment as the issue itself states them. Pure.
 
     The body is canonical and the board its mirror, so every value comes from the issue:
-    Status from the banner (or the closed state), Weight from `Bobot kerja`, Segment from
+    Status from the banner (or the closed state), Weight from `Work weight`, Segment from
     a `project:*` label, else the latest `issue_classify` decision, else a task type
     named in the weight line. A value that cannot be derived is left out rather than
     guessed, so an existing board value is never overwritten with a guess.
@@ -275,13 +275,13 @@ def sync_board(iss: dict, body: Optional[str] = None) -> dict:
     labels = [l.get("name", "") for l in iss.get("labels") or [] if isinstance(l, dict)]
     customer = next((l.split(":", 1)[1] for l in labels if l.startswith("customer:")), "")
     if not customer:
-        return {"skipped": "issue tidak punya label customer:<slug>"}
+        return {"skipped": "issue has no customer:<slug> label"}
     try:
         if board_number(customer) is None:
-            return {"skipped": f"{customer} tidak punya board"}
+            return {"skipped": f"{customer} has no board"}
         fields = derive_board_fields(iss, body)
         if not fields:
-            return {"skipped": "tidak ada field yang bisa diturunkan dari issue"}
+            return {"skipped": "no field can be derived from the issue"}
         r = set_board_fields(customer, iss["number"], dry_run=False, **fields)
     except Exception as e:  # noqa: BLE001 - the board must never undo the issue write
         return {"error": f"{type(e).__name__}: {e}"}

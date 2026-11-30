@@ -17,17 +17,17 @@ A PM opens the issue from the board. **The body alone** must answer:
 
 | # | Block | Holds |
 |---|---|---|
-| 1 | Status banner | `> **Status:** … · **Bola di:** … · **Next:** …`, `**Update terakhir:**`, `**Bobot kerja:**` |
-| 2 | `## Environment` | identifiers and minimal context; a `Dokumen` row for the MoP, tracker, KB |
-| 3 | `## Masalah` | what happened or what was requested (2 to 3 lines) |
+| 1 | Status banner | `> **Status:** … · **Waiting on:** … · **Next:** …`, `**Last update:**`, `**Work weight:**` |
+| 2 | `## Environment` | identifiers and minimal context; a `Documents` row for the MoP, tracker, KB |
+| 3 | `## Problem` | what happened or what was requested (2 to 3 lines) |
 | 4 | `## Action items` | table `# / Action / PIC / Status`; each row links its evidence comment |
-| 5 | `## Root cause` (incident) or `## Catatan & keputusan` (change) | only what stops someone doing the wrong thing |
+| 5 | `## Root cause` (incident) or `## Notes and decisions` (change) | only what stops someone doing the wrong thing |
 
-The `Environment` table may also carry a `Dokumen` row (MoP, tracker, KB) and, at Done, a
-`Docs Delta` row: `diperbarui: <files>` or `tidak ada perubahan`.
+The `Environment` table may also carry a `Documents` row (MoP, tracker, KB) and, at Done, a
+`Docs Delta` row: `updated: <files>` or `no changes`.
 
 Row status words: `Done YYYY-MM-DD`, `In Progress`, `Pending`, `Blocker`;
-dependencies after a dot: `Pending · blok #1`. No emoji. Do not add a
+dependencies after a dot: `Pending · blocked by #1`. No emoji. Do not add a
 `## Referensi` block.
 
 ## Comments
@@ -47,9 +47,9 @@ archive. See the standard's **Action checkpoint contract** for examples.
 What `issue_create` writes:
 
 ```
-> **Status:** Open · **Bola di:** Example MSP · **Next:** tentukan owner, lalu analisa
-> **Update terakhir:** <YYYY-MM-DD HH:MM> — issue dibuat
-> **Bobot kerja:** TBD (diisi setelah analisa)
+> **Status:** Open · **Waiting on:** Example MSP · **Next:** assign an owner, then analyze
+> **Last update:** <YYYY-MM-DD HH:MM> — issue created
+> **Work weight:** TBD (set after analysis)
 
 ## Environment
 | Item | Value |
@@ -59,18 +59,18 @@ What `issue_create` writes:
 | Resource | <only when given> |
 | Requester | <name, channel, date> |
 
-## Masalah
+## Problem
 <Symptom.>
 
-**Dampak:** <Impact.>
+**Impact:** <Impact.>
 
 ## Action items
 | # | Action | PIC | Status |
 |---|--------|-----|--------|
-| 1 | Analisa dan usulkan action item | Example MSP | Pending |
+| 1 | Analyze and propose action items | Example MSP | Pending |
 
-## Catatan & keputusan
-<Evidence the reporter already has, or "Belum ada.">
+## Notes and decisions
+<Evidence the reporter already has, or "None yet.">
 ```
 
 Title: `[<slug>] <title>`. The Analyze stage replaces the placeholder row and the

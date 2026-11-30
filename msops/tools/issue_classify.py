@@ -1,13 +1,13 @@
 """Classify an issue after analysis: weight, scope, board — the Analyze half of what the
 ticket-file flow used to do at creation.
 
-`issue_create` records facts (symptom, impact, requester) and leaves `Bobot kerja: TBD`,
+`issue_create` records facts (symptom, impact, requester) and leaves `Work weight: TBD`,
 because the weight is a judgement that comes out of the analysis. This is where that
 judgement is written down, with the SAME formula the ticket flow uses (`artifacts._weight_line`),
 so an issue born on GitHub and one born from a ticket file weigh the same.
 
 What it changes in the issue, and nothing else:
-  - the `> **Bobot kerja:**` banner line (replaced, or inserted when missing)
+  - the `> **Work weight:**` banner line (replaced, or inserted when missing)
   - the `> **Scope:**` banner line and the `scope:*` label, only for a customer whose
     customer.yaml names a `sow:` (`scope.has_sow`)
   - board Weight and Segment, when the customer has a board; never fails the call
@@ -32,28 +32,28 @@ from msops.tools.stage import apply as stage_apply, stage_for_issue
 
 _ROOT = Path(__file__).resolve().parents[2]
 TASK_TYPES = ("check", "kb", "change-low", "assessment", "change-high", "incident")
-_WEIGHT = re.compile(r"^>\s*\*\*Bobot kerja:\*\*.*$", re.MULTILINE)
+_WEIGHT = re.compile(r"^>\s*\*\*Work weight:\*\*.*$", re.MULTILINE)
 _SCOPE = re.compile(r"^>?\s*\*\*Scope:\*\*.*$", re.MULTILINE)
-_WEIGHT_NUM = re.compile(r"\*\*Bobot kerja:\*\*\s*(\d+)")
+_WEIGHT_NUM = re.compile(r"\*\*Work weight:\*\*\s*(\d+)")
 
 
 def validate(task_type: str, env: str, priority: Optional[str], scope: Optional[str],
              scope_reason: Optional[str], gated: bool) -> list[str]:
     out = []
     if task_type not in TASK_TYPES:
-        out.append(f"type harus salah satu dari {', '.join(TASK_TYPES)}")
+        out.append(f"type must be one of {', '.join(TASK_TYPES)}")
     if env not in ("prod", "non-prod"):
-        out.append("env harus prod atau non-prod (tidak ditebak dari judul)")
+        out.append("env must be prod or non-prod (not guessed from the title)")
     if task_type == "incident" and priority not in ("P1", "P2", "P3", "P4"):
-        out.append("insiden butuh priority P1..P4 (penilaian dampak bisnis, bukan kata kunci)")
+        out.append("an incident needs priority P1..P4 (a business-impact judgement, not a keyword)")
     if gated:
         if scope not in (IN_SOW, OUT_OF_SOW):
-            out.append(f"customer ini punya SoW: isi scope={IN_SOW!r} atau {OUT_OF_SOW!r} "
-                       "setelah membaca klausanya (scope_candidates)")
+            out.append(f"this customer has a SoW: set scope={IN_SOW!r} or {OUT_OF_SOW!r} "
+                       "after reading the clause (scope_candidates)")
         elif scope == OUT_OF_SOW and not (scope_reason or "").strip():
-            out.append("scope out-of-sow wajib menyebut klausanya di scope_reason")
+            out.append("scope out-of-sow must name the clause in scope_reason")
     elif scope:
-        out.append("customer ini tidak punya sow: di customer.yaml; scope diabaikan, jangan diisi")
+        out.append("this customer has no sow: in customer.yaml; scope is ignored, leave it empty")
     return out
 
 
@@ -92,19 +92,19 @@ def classify_issue(number: int, task_type: str, env: str, priority: Optional[str
         return {"error": iss["error"]}
     customer = customer_of(iss)
     if not customer:
-        return {"error": f"#{number} tidak punya label customer:<slug>; pasang dulu"}
+        return {"error": f"#{number} has no customer:<slug> label; add it first"}
     gated = has_sow(customer, root)
     bad = validate(task_type, env, priority, scope, scope_reason, gated)
     if kind not in ("bau", "project"):
-        bad.append("kind harus bau atau project")
+        bad.append("kind must be bau or project")
     if bad:
-        return {"error": "klasifikasi ditolak — " + " · ".join(bad), "customer": customer,
+        return {"error": "classification refused: " + " · ".join(bad), "customer": customer,
                 "sow_gated": gated}
 
     weight_line = _weight_line(task_type, env, priority)
     m = _WEIGHT_NUM.search(weight_line)
     if not m:
-        return {"error": "bobot tidak terhitung dari input ini", "line": weight_line}
+        return {"error": "weight could not be computed from this input", "line": weight_line}
     weight = int(m.group(1))
     scope_text = scope_line(scope, scope_reason) if gated else None
     body_after = apply_lines(iss.get("body") or "", weight_line, scope_text)
@@ -113,9 +113,9 @@ def classify_issue(number: int, task_type: str, env: str, priority: Optional[str
 
     stamp = today or date.today().isoformat()
     pr = f" {priority}" if task_type == "incident" else ""
-    decision = f"**Klasifikasi:** {task_type}{pr} × {env} → Bobot kerja {weight}"
+    decision = f"**Classification:** {task_type}{pr} × {env} → Work weight {weight}"
     if kind == "project":
-        decision += " · proyek (Segment Project; MoP penuh, folder projects/)"
+        decision += " · project (Segment Project; full MoP, projects/ folder)"
     if gated:
         decision += f"\n\n**Scope:** {scope_text.strip().split('**Scope:**', 1)[1].strip()}"
     comment = f"## {stamp} — ACTION\n\n{decision}\n"
@@ -137,12 +137,12 @@ def classify_issue(number: int, task_type: str, env: str, priority: Optional[str
     cr = _run(["gh", "issue", "comment", str(number), "--repo", REPO, "--body-file", "-"],
               stdin=comment)
     if cr.returncode != 0:
-        return {**result, "error": f"gagal posting comment: {cr.stderr.strip()}"}
+        return {**result, "error": f"failed to post comment: {cr.stderr.strip()}"}
     result["comment_url"] = (cr.stdout or "").strip().splitlines()[-1] if cr.stdout.strip() else ""
     er = _run(["gh", "issue", "edit", str(number), "--repo", REPO, "--body-file", "-"],
               stdin=body_after)
     if er.returncode != 0:
-        return {**result, "error": f"comment terposting, body gagal diperbarui: {er.stderr.strip()}"}
+        return {**result, "error": f"comment posted, body update failed: {er.stderr.strip()}"}
     if gated:
         _ensure_label(labels["add"])
         lr = _run(["gh", "issue", "edit", str(number), "--repo", REPO,
@@ -159,5 +159,5 @@ def classify_issue(number: int, task_type: str, env: str, priority: Optional[str
             result["board"]["error"] = f"{type(e).__name__}: {e}"
     else:
         result["board"]["applied"] = False
-        result["board"]["note"] = "customer tidak punya board"
+        result["board"]["note"] = "customer has no board"
     return result

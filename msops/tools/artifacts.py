@@ -53,31 +53,31 @@ def _ticket_body(task_type: str) -> str:
     """Return block 5 of the 6-block ticket shape — the only block that differs
     per task type.
 
-    Blocks 1–4 (banner, Environment, Masalah, Action items) are identical for every
+    Blocks 1–4 (banner, Environment, Problem, Action items) are identical for every
     type and live in create_ticket. There is no block 6 — `## Referensi` was dropped
     on 2026-09-30. Block 5 carries what is
     NOT a task: incidents title it "Root cause" because that is what people look
-    for by name; changes title it "Catatan & keputusan".
+    for by name; changes title it "Notes and decisions".
 
     Shape defined in docs/standards/ops-issue-format.md.
     """
     if task_type == "incident":
         return (
             "## Root cause\n\n"
-            "<!-- Versi TERKINI saja. Kalau temuan berubah, tulis eksplisit:\n"
-            '     "sebelumnya diduga X → dikoreksi jadi Y (lihat comment)".\n'
-            "     HANYA hal yang mencegah aksi salah; riwayat ke comment. -->\n\n\n"
+            "<!-- CURRENT version only. If a finding changes, write it explicitly:\n"
+            '     "previously suspected X, corrected to Y (see comment)".\n'
+            "     ONLY what prevents a wrong action; history goes in comments. -->\n\n\n"
         )
     elif task_type in ("change-low", "change-high"):
         return (
-            "## Catatan & keputusan\n\n"
-            "<!-- HANYA hal yang mencegah orang melakukan aksi salah: keputusan yang\n"
-            "     sudah dikoreksi, blocker aktif + alasannya, peringatan untuk masa\n"
-            '     depan (mis. "AMI rollback jangan dihapus"). Riwayat ke comment. -->\n\n\n'
+            "## Notes and decisions\n\n"
+            "<!-- ONLY what stops someone from taking a wrong action: decisions that\n"
+            "     were corrected, active blockers and why, warnings for the\n"
+            '     future (e.g. "do not delete the rollback AMI"). History goes in comments. -->\n\n\n'
         )
     else:
         # check or unknown — minimal body
-        return "## Catatan\n\n\n"
+        return "## Notes\n\n\n"
 
 
 # Base weights from docs/standards/ops-issue-format.md. Incident is keyed by severity
@@ -106,7 +106,7 @@ def _scope_line_if_gated(root: Path, customer: str, scope: str | None,
 
 def _weight_line(task_type: str, env: str | None,
                  priority: str | None = None) -> str:
-    """The `Bobot kerja` banner line, computed when it can be and left as a placeholder
+    """The `Work weight` banner line, computed when it can be and left as a placeholder
     when it cannot.
 
     Filling only the base weight would be WORSE than the placeholder: the aggregation
@@ -127,19 +127,19 @@ def _weight_line(task_type: str, env: str | None,
     key = task_type
     if task_type == "incident":
         if priority not in ("P1", "P2", "P3", "P4"):
-            return "> **Bobot kerja:** <n> — <insiden P1=13 · P2=8 · P3=5 · P4=3> × <produksi 1,5 / non-produksi 1>\n"
+            return "> **Work weight:** <n> — <incident P1=13 · P2=8 · P3=5 · P4=3> × <production 1.5 / non-production 1>\n"
         key = f"incident-{priority}"
     base = _BASE_WEIGHT.get(key)
     if base is None or env not in ("prod", "non-prod"):
-        return "> **Bobot kerja:** <n> — <jenis> × <produksi 1,5 / non-produksi 1>\n"
+        return "> **Work weight:** <n> — <type> × <production 1.5 / non-production 1>\n"
     # Half UP, not Python's banker's rounding. The standard's own worked example #27
     # is `change-low 3 × 1,5 + 3 analysis = 8`, i.e. 4.5 rounded to 5 — round(4.5)
     # returns 4 and would have produced 7.
     total = int(base * (1.5 if env == "prod" else 1) + 0.5)
-    mult = "produksi (1,5)" if env == "prod" else "non-produksi (1)"
-    label = f"insiden {priority}" if task_type == "incident" else f"dasar {base}"
+    mult = "production (1.5)" if env == "prod" else "non-production (1)"
+    label = f"incident {priority}" if task_type == "incident" else f"base {base}"
     suffix = f" ({base})" if task_type == "incident" else ""
-    return f"> **Bobot kerja:** {total} — {label}{suffix} × {mult}\n"
+    return f"> **Work weight:** {total} — {label}{suffix} × {mult}\n"
 
 
 def create_ticket(root: Path, customer: str, slug: str, dry_run: bool = False,
@@ -149,7 +149,7 @@ def create_ticket(root: Path, customer: str, slug: str, dry_run: bool = False,
     """Scaffold a ticket in the 5-block shape (docs/standards/ops-issue-format.md).
 
     The ticket file and the issue body deliberately DIVERGE (decided 2026-09-30).
-    The ticket is the working document and keeps `## Riwayat`, because
+    The ticket is the working document and keeps `## History`, because
     update_ticket_status appends there and that is what keeps its banner fresh. The
     issue body must not have it — it duplicates the banner. So
     ticket_file_sync_to_issue derives a body on create and never overwrites one
@@ -160,10 +160,10 @@ def create_ticket(root: Path, customer: str, slug: str, dry_run: bool = False,
     never touched the header, so a closed ticket could still read "Status: Open".
 
     There is no `## Referensi`: it was dropped because nothing maintained it, so it
-    rotted first. Documents go in the `Dokumen` row of `## Environment` (filled by
+    rotted first. Documents go in the `Documents` row of `## Environment` (filled by
     `related_doc`), and evidence rides on the action-item row it documents.
 
-    History lives in a "## Riwayat" table at the bottom, not in the middle of the
+    History lives in a "## History" table at the bottom, not in the middle of the
     document, so the blocks a reader needs first stay on the first screen.
 
     `env` ("prod" / "non-prod") lets the weight be computed instead of left as `<n>`;
@@ -189,8 +189,8 @@ def create_ticket(root: Path, customer: str, slug: str, dry_run: bool = False,
         f"# Ticket: {slug.replace('-', ' ').title()}\n\n"
         # Block 1 — status banner. Kept to three lines so "where does this stand"
         # is answerable without scrolling.
-        f"> **Status:** Open · **Bola di:** Example MSP · **Next:** <langkah berikutnya>\n"
-        f"> **Update terakhir:** {time_str} — ticket dibuat\n"
+        f"> **Status:** Open · **Waiting on:** Example MSP · **Next:** <next step>\n"
+        f"> **Last update:** {time_str} — ticket created\n"
         # The weight table is deliberately NOT inlined here. _extract_task_type in
         # integrations.py infers the Zoho task type by keyword-scanning the whole
         # ticket, so spelling out "change-high"/"incident" in the scaffold would
@@ -208,10 +208,10 @@ def create_ticket(root: Path, customer: str, slug: str, dry_run: bool = False,
         f"| cmdbid / IP | |\n"
         f"| OS / Type | |\n"
         f"| Account / Region | |\n"
-        f"| Dokumen | |\n\n"
+        f"| Documents | |\n\n"
         # Block 3
-        f"## Masalah\n\n\n"
-        # Block 4 — progress map. PIC is one of Example MSP / Tim App / PIC Customer.
+        f"## Problem\n\n\n"
+        # Block 4 — progress map. PIC is one of Example MSP / App team / PIC Customer.
         # Status is plain text, no emoji: Done (+tanggal) · In Progress · Pending · Blocker.
         f"## Action items\n\n"
         f"| # | Action | PIC | Status |\n"
@@ -221,13 +221,13 @@ def create_ticket(root: Path, customer: str, slug: str, dry_run: bool = False,
         # 2026-09-30 because nothing maintained it, so it was the first thing to rot.
         # Evidence now rides on the action-item row it documents (written there by
         # issue_update_action_item from the comment it just posted), and standing documents
-        # live in the `Dokumen` row of ## Environment above.
+        # live in the `Documents` row of ## Environment above.
         f"{_ticket_body(task_type)}"
         # Dated trail, appended by update_ticket_status. Last section by design.
-        f"## Riwayat\n\n"
+        f"## History\n\n"
         f"| Timestamp | Status | Notes |\n"
         f"|-----------|--------|-------|\n"
-        f"| {time_str} | Open | Ticket dibuat |\n"
+        f"| {time_str} | Open | Ticket created |\n"
     )
     if dry_run:
         return path, content
@@ -305,7 +305,7 @@ def create_project(root: Path, customer: str, slug: str, dry_run: bool = False):
     if dry_run:
         return d, files
     if d.exists() and any(d.iterdir()):
-        raise FileExistsError(f"{d} sudah ada dan tidak kosong — isi yang ada tidak ditimpa")
+        raise FileExistsError(f"{d} already exists and is not empty; existing content is not overwritten")
     (d / "mop").mkdir(parents=True, exist_ok=True)
     for name, content in files.items():
         (d / name).write_text(content)
@@ -317,7 +317,7 @@ def create_project_mop(root: Path, customer: str, project: str, phase_slug: str,
     """A full, step-by-step MoP for one project phase, under projects/<project>/mop/."""
     pdir = _customer_dir(root, customer) / "projects" / project
     if not pdir.is_dir():
-        raise FileNotFoundError(f"{pdir} tidak ada — doc_create_project dulu")
+        raise FileNotFoundError(f"{pdir} does not exist; run doc_create_project first")
     path = pdir / "mop" / f"MoP-{_today()}-{phase_slug}.md"
     content = _render_template(root, "project/mop-phase", **_artifact_ctx(customer, project),
                                ).replace("# MoP: ", f"# MoP: {phase_slug.replace('-', ' ').title()} — ", 1)

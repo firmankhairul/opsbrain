@@ -97,7 +97,7 @@ def _read_status(content: str) -> str:
     """Read an artifact's status, tolerating every ticket shape in the repo.
 
     Order of preference:
-      1. banner line  `> **Status:** In Progress · **Bola di:** Example MSP · …`  (current)
+      1. banner line  `> **Status:** In Progress · **Waiting on:** Example MSP · …`  (current)
       2. bare line    `**Status**: In Progress`                           (legacy)
       3. the LAST dated row of the history table                          (fallback)
 

@@ -64,15 +64,15 @@ def apply_docs_delta(body: str, docs_delta: str) -> str:
 
 
 def apply_resolved_banner(body: str, stamp: str, note: str) -> str:
-    """Status Resolved, Bola di and Next cleared, Update terakhir stamped. Inserted when absent."""
-    first = note.strip().splitlines()[0][:90] if note.strip() else "selesai"
+    """Status Resolved, Waiting on and Next cleared, Last update stamped. Inserted when absent."""
+    first = note.strip().splitlines()[0][:90] if note.strip() else "done"
     if _BANNER_STATUS.search(body):
         lines = body.splitlines()
         for i, l in enumerate(lines[:8]):
             if not l.startswith(">"):
                 continue
             if _UPDATED.match(l):
-                lines[i] = f"> **Update terakhir:** {stamp} — {first}"
+                lines[i] = f"> **Last update:** {stamp} — {first}"
                 continue
             if "**Status:**" in l:
                 l = _BANNER_STATUS.sub(lambda m: m.group(1) + "Resolved ", l, count=1)
@@ -80,8 +80,8 @@ def apply_resolved_banner(body: str, stamp: str, note: str) -> str:
                 l = _NEXT.sub(lambda m: m.group(1) + "—", l, count=1)
                 lines[i] = re.sub(r"\s+·\s*$", "", l.rstrip())
         return "\n".join(lines)
-    return (f"> **Status:** Resolved · **Bola di:** — · **Next:** —\n"
-            f"> **Update terakhir:** {stamp} — {first}\n\n" + body.lstrip("\n"))
+    return (f"> **Status:** Resolved · **Waiting on:** — · **Next:** —\n"
+            f"> **Last update:** {stamp} — {first}\n\n" + body.lstrip("\n"))
 
 
 def open_rows(body: str) -> Optional[list[int]]:
@@ -97,7 +97,7 @@ def open_rows(body: str) -> Optional[list[int]]:
 def assign_issue(number: int, login: str, dry_run: bool = True) -> dict:
     login = (login or "").strip().lstrip("@")
     if not login:
-        return {"error": "login GitHub wajib (tanpa @)"}
+        return {"error": "GitHub login required (without @)"}
     iss = get_issue(number)
     if "error" in iss:
         return {"error": iss["error"]}
@@ -105,7 +105,7 @@ def assign_issue(number: int, login: str, dry_run: bool = True) -> dict:
     result = {"issue": number, "login": login, "assignees_before": current, "dry_run": dry_run,
               "url": iss.get("url")}
     if login in current:
-        return {**result, "note": "sudah menjadi pemilik, tidak ada perubahan"}
+        return {**result, "note": "already the owner, no change"}
     if dry_run:
         return result
     r = _run(["gh", "issue", "edit", str(number), "--repo", REPO, "--add-assignee", login])
@@ -113,7 +113,7 @@ def assign_issue(number: int, login: str, dry_run: bool = True) -> dict:
         return {**result, "error": r.stderr.strip()[:300]}
     after = get_issue(number)
     result["assignees_after"] = [a.get("login") for a in after.get("assignees") or []]
-    # The owner is part of Get: the banner's Tahap and Next move on as soon as it is set.
+    # The owner is part of Get: the banner's Stage and Next move on as soon as it is set.
     if "error" not in after:
         body = after.get("body") or ""
         st = stage.stage_for_issue(after)
@@ -123,36 +123,36 @@ def assign_issue(number: int, login: str, dry_run: bool = True) -> dict:
             er = _run(["gh", "issue", "edit", str(number), "--repo", REPO, "--body-file", "-"],
                       stdin=refreshed)
             if er.returncode != 0:
-                result["banner_note"] = f"owner terpasang, banner belum diperbarui: {er.stderr.strip()[:200]}"
+                result["banner_note"] = f"owner set, banner not updated: {er.stderr.strip()[:200]}"
     return result
 
 
 def resolve_issue(number: int, reply_evidence: str, docs_delta: str, source: str = "",
                   force: bool = False, dry_run: bool = True, today: Optional[str] = None) -> dict:
     if not (reply_evidence or "").strip():
-        return {"error": "reply_evidence wajib: kapan dan lewat apa balasan ke customer terkirim "
-                         "(atau 'tidak perlu balasan: <alasan>')"}
+        return {"error": "reply_evidence required: when and how the customer reply was sent "
+                         "(or 'no reply needed: <reason>')"}
     if not (docs_delta or "").strip():
-        return {"error": "docs_delta wajib: 'diperbarui: <berkas>' atau 'tidak ada perubahan'"}
+        return {"error": "docs_delta required: 'updated: <files>' or 'no changes'"}
     iss = get_issue(number)
     if "error" in iss:
         return {"error": iss["error"]}
     body = iss.get("body") or ""
     still_open = open_rows(body)
     if still_open and not force:
-        return {"error": f"action item {still_open} masih terbuka — selesaikan dulu lewat "
-                         "issue_update_action_item, atau force=True dengan alasan di reply_evidence",
+        return {"error": f"action items {still_open} are still open; finish them with "
+                         "issue_update_action_item, or force=True with the reason in reply_evidence",
                 "open_items": still_open}
     if not iss.get("assignees"):
-        return {"error": f"#{number} belum punya pemilik — issue_assign dulu; yang menutup harus tercatat"}
+        return {"error": f"#{number} has no owner yet; run issue_assign first; whoever closes it must be recorded"}
 
     stamp = today or date.today().isoformat()
-    src = (source or "").strip() or "atas instruksi operator sesi ini"
+    src = (source or "").strip() or "on instruction of the operator of this session"
     comment = (f"## {stamp} — RESOLUTION\n\n"
-               f"**Balasan customer:** {reply_evidence.strip()}\n\n"
+               f"**Customer reply:** {reply_evidence.strip()}\n\n"
                f"**Docs Delta:** {docs_delta.strip()}\n\n"
-               f"**Sumber keputusan:** {src}\n"
-               + (f"\n**Catatan:** ditutup dengan force=True, action item {still_open} dicatat terbuka.\n"
+               f"**Decision source:** {src}\n"
+               + (f"\n**Note:** closed with force=True, action items {still_open} recorded as open.\n"
                   if still_open else ""))
     new_body = apply_resolved_banner(apply_docs_delta(body, docs_delta), stamp, reply_evidence)
     new_body = stage.apply(new_body, stage.stage_of(new_body, iss.get("assignees") or [], "CLOSED"))
@@ -165,15 +165,15 @@ def resolve_issue(number: int, reply_evidence: str, docs_delta: str, source: str
         return result
     cr = _run(["gh", "issue", "comment", str(number), "--repo", REPO, "--body-file", "-"], stdin=comment)
     if cr.returncode != 0:
-        return {**result, "error": f"gagal posting comment: {cr.stderr.strip()}"}
+        return {**result, "error": f"failed to post comment: {cr.stderr.strip()}"}
     result["comment_url"] = (cr.stdout or "").strip().splitlines()[-1] if cr.stdout.strip() else ""
     er = _run(["gh", "issue", "edit", str(number), "--repo", REPO, "--body-file", "-"], stdin=new_body)
     if er.returncode != 0:
-        return {**result, "error": f"comment terposting, body gagal diperbarui: {er.stderr.strip()}"}
+        return {**result, "error": f"comment posted, body update failed: {er.stderr.strip()}"}
     cl = _run(["gh", "issue", "close", str(number), "--repo", REPO])
     result["closed"] = cl.returncode == 0
     if cl.returncode != 0:
-        result["error"] = f"body Resolved, tapi issue gagal ditutup: {cl.stderr.strip()}"
+        result["error"] = f"body set to Resolved, but closing the issue failed: {cl.stderr.strip()}"
     customer = next((l["name"].split(":", 1)[1] for l in iss.get("labels", [])
                      if l["name"].startswith("customer:")), "")
     if customer:

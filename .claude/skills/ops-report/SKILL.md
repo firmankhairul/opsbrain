@@ -19,7 +19,7 @@ Turn verified operational data into formal documents that serve as the single so
 - **Language:** artifacts are written in English unless the user asks otherwise.
 - **Generated `.pptx` / `.docx` are never committed** — `.gitignore` blocks them; deliver from the working directory.
 - **MoP only when ops-rules rule 9 says so, and never without looking for a parent.** Search `kb/runbooks/` and run `check_recurrence` first; set `parent:` in the MoP front matter. Per-instance problems go in the issue, not in a new MoP.
-- **Issue first.** Verify the GitHub Issue exists (`issue_get` / `issue_find`) before creating any artifact; if not, create it first (`issue_create`, skill `ops-issue`). Link the document from the `Dokumen` row of the issue. Issue format: `docs/standards/ops-issue-format.md`.
+- **Issue first.** Verify the GitHub Issue exists (`issue_get` / `issue_find`) before creating any artifact; if not, create it first (`issue_create`, skill `ops-issue`). Link the document from the `Documents` row of the issue. Issue format: `docs/standards/ops-issue-format.md`.
 - **Preview before write.** Every scaffold tool except `doc_create_monthly_report` defaults to `dry_run=True`: show the path and a content summary, get approval, then call with `dry_run=False`.
 
 ## Pick the reference
@@ -56,7 +56,7 @@ Classify by the nature of the work: change → MoP (one document for approval an
 3. **Reconnaissance:** read session findings and the customer's `<slug>/docs/` before drafting.
 4. **Draft** from the scaffold skeleton; read only the reference for that artifact. Strip every template HTML comment (`<!-- ... -->`) and hint before presenting.
 5. **Approve:** present the target path and a content summary before writing.
-6. **Finalize:** write to the customer subfolder and link the artifact from the ticket (`Dokumen` row of `## Environment`).
+6. **Finalize:** write to the customer subfolder and link the artifact from the ticket (`Documents` row of `## Environment`).
 7. **Customer export** (explicit request only): stage → sanitize with the native edit tool → `build_report_docx.py` → optional PDF, per [customer-delivery.md](references/customer-delivery.md).
 
 Close every report turn with: **Target Path**, **Summary of Content**, **Sync Status** (docs drift — below).

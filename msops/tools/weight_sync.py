@@ -1,4 +1,4 @@
-"""Mirror `Bobot kerja` from issue bodies onto the project board's Weight field.
+"""Mirror `Work weight` from issue bodies onto the project board's Weight field.
 
 The standard makes markdown canonical and the board a sortable mirror. GitHub Projects
 Insights reads the BOARD, so a weight that exists only in markdown is invisible to every
@@ -87,7 +87,7 @@ def _board_weights(board: int) -> dict[int, Optional[float]] | dict:
 
 
 def sync_weight_to_board(customer: str, dry_run: bool = True) -> dict:
-    """Copy each issue's `Bobot kerja` onto its board Weight field.
+    """Copy each issue's `Work weight` onto its board Weight field.
 
     customer: registry slug — the board comes from its `customer.yaml`
     dry_run:  True returns the plan and writes nothing (default)
@@ -101,8 +101,8 @@ def sync_weight_to_board(customer: str, dry_run: bool = True) -> dict:
     """
     board = board_number(customer)
     if board is None:
-        return {"error": f"{customer} tidak punya `github_project:` di customer.yaml — "
-                         "hanya 4 dari 46 customer punya board"}
+        return {"error": f"{customer} has no `github_project:` in customer.yaml; "
+                         "only customers with a board can be synced"}
 
     issues = _issues(customer)
     if isinstance(issues, dict):
@@ -115,14 +115,14 @@ def sync_weight_to_board(customer: str, dry_run: bool = True) -> dict:
     out = {"customer": customer, "board": board, "dry_run": dry_run,
            "issues_scanned": len(issues), **plan}
     out["summary"] = (
-        f"{len(plan['to_sync'])} akan disinkronkan "
-        f"(bobot {sum(x['weight'] for x in plan['to_sync'])}), "
-        f"{len(plan['already_matching'])} sudah sama, "
-        f"{len(plan['not_on_board'])} belum di board, "
-        f"{len(plan['no_markdown_weight'])} tanpa bobot di markdown")
+        f"{len(plan['to_sync'])} to sync "
+        f"(weight {sum(x['weight'] for x in plan['to_sync'])}), "
+        f"{len(plan['already_matching'])} already match, "
+        f"{len(plan['not_on_board'])} not on the board, "
+        f"{len(plan['no_markdown_weight'])} without a weight in markdown")
     if plan["conflicts"]:
-        out["warning"] = (f"{len(plan['conflicts'])} issue: nilai board BEDA dari "
-                          f"markdown dan akan ditimpa — markdown canonical")
+        out["warning"] = (f"{len(plan['conflicts'])} issues: board value DIFFERS from "
+                          f"markdown and will be overwritten; markdown is canonical")
     if dry_run:
         return out
 
