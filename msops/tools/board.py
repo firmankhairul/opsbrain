@@ -15,6 +15,7 @@ Contract: docs/standards/ops-issue-format.md
 """
 from __future__ import annotations
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -32,10 +33,13 @@ def _run(cmd: list[str]) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, capture_output=True, text=True, timeout=60)
 
 
-# The org-wide board every customer issue lands on (created 2026-10-13). A customer with
-# its own `github_project:` keeps that board instead; the weekly health report suggests a
-# dedicated board once a customer carries DEDICATED_BOARD_THRESHOLD open issues.
-SHARED_BOARD = 60
+# Optional shared GitHub Projects board every customer issue lands on (OPSBRAIN_BOARD,
+# a project number owned by OPSBRAIN_OWNER). Unset = no shared board: issues are still
+# created, the board step is skipped. A customer with its own `github_project:` keeps
+# that board instead; the weekly health report suggests a dedicated board once a
+# customer carries DEDICATED_BOARD_THRESHOLD open issues.
+_board_env = os.environ.get("OPSBRAIN_BOARD", "").strip()
+SHARED_BOARD: Optional[int] = int(_board_env) if _board_env.isdigit() else None
 DEDICATED_BOARD_THRESHOLD = 15
 
 
@@ -157,7 +161,7 @@ def set_board_fields(customer: str, number: int, status: Optional[str] = None,
     fields = _fields(board)
     # On the shared board the Customer column is what makes per-customer views possible,
     # so it is set alongside whatever else was asked, when the option exists.
-    if board == SHARED_BOARD and "Customer" in fields \
+    if SHARED_BOARD is not None and board == SHARED_BOARD and "Customer" in fields \
             and customer.lower() in fields["Customer"].get("options", {}):
         want = {**want, "Customer": customer.lower()}
     missing = [k for k in want if k not in fields]

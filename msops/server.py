@@ -542,7 +542,8 @@ def issue_create(customer: str, title: str, symptom: str, impact: str,
     """Create a basic issue straight on GitHub (the "Get" stage), in the 5-block body.
 
     customer: folder slug. engagement: the client, required for a folder that holds several
-    (customer `token`, one-off requests). environment: prod | non-prod | unknown. actions: only when the
+    (customer `token`, one-off requests). environment: prod | non-prod | unknown. actions: plain action text only (no
+    `| PIC` suffix; every row gets PIC Example MSP until Analyze), and only when the
     request is already concrete; otherwise one placeholder row is written and the
     analysis replaces it. `Work weight` is left TBD for whoever analyses. Refuses an
     unknown customer, a missing field, emoji and a duplicate title. Label

@@ -30,6 +30,7 @@ from msops.tools import banner
 TOTAL = 4
 ALL_DONE_NEXT = "verification, customer reply, Docs Delta, then issue_resolve"
 
+_STAGE_CMD = re.compile(r"issue_(assign|analyze|classify|rewrite_body)\b|assign an owner")
 _WEIGHT_LINE = re.compile(r"\*\*Work weight:\*\*\s*(.*)")
 _PLACEHOLDER = re.compile(r"analyze and propose action items", re.IGNORECASE)
 
@@ -165,7 +166,12 @@ def apply(body: str, st: Stage) -> str:
                 if l.startswith(">") and "**Status:**" in l), None)
     if idx is None:
         return body
-    if st.owns_next:
+    # Leaving Get/Analyze: a Next that still names a Get/Analyze command is stale (e.g. the
+    # owner was set after issue_classify wrote "assign an owner"). Ship takes it over once.
+    stale = (not st.owns_next and st.name in ("Ship", "Done")
+             and _STAGE_CMD.search(banner.NEXT.search(lines[idx]).group(2)
+                                   if banner.NEXT.search(lines[idx]) else ""))
+    if st.owns_next or stale:
         l = lines[idx]
         l = banner.BOLA.sub(lambda m: m.group(1) + st.bola + " ", l, count=1)
         l = banner.NEXT.sub(lambda m: m.group(1) + st.next, l, count=1)
